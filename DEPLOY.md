@@ -92,7 +92,19 @@ Só a 22 pode dar `succeeded`.
 2. Copie o token (o texto longo depois de `--token` no comando de instalação). **Não rode** o comando mostrado: o túnel roda dentro do compose.
 3. No túnel → **Published application routes** (em telas antigas, Public Hostname) → Add: subdomínio `loja` (ou o domínio puro), tipo **HTTP**, URL `web:80`. A Cloudflare cria o DNS sozinha.
 
-Se o Zero Trust exigir cartão e vocês não quiserem cadastrar, dá para criar o túnel pela linha de comando (`cloudflared tunnel login`). Muda um pouco o compose: me chame antes.
+Se o Zero Trust exigir cartão e vocês não quiserem cadastrar, crie o túnel pela linha de comando, no servidor, como `deploy`. Troque `loja.dominio.com.br` pelo endereço escolhido:
+
+```sh
+mkdir -p ~/.cloudflared-admin
+CF='docker run --rm -it --user 1000:1000 -v /home/deploy/.cloudflared-admin:/home/nonroot/.cloudflared cloudflare/cloudflared:latest'
+$CF tunnel login
+$CF tunnel create loja
+$CF tunnel route dns loja loja.dominio.com.br
+sed -i "s|^CLOUDFLARE_TUNNEL_TOKEN=.*|CLOUDFLARE_TUNNEL_TOKEN=$($CF tunnel token loja | tr -d '\r')|" ~/loja/.env
+rm -rf ~/.cloudflared-admin
+```
+
+O `login` mostra um link: abra no navegador, entre na Cloudflare e escolha o domínio. O túnel manda tudo para `web:80` pelo `TUNNEL_URL` do compose. O `cert.pem` gerado pelo `login` administra os túneis e o DNS do domínio, por isso a pasta é apagada no fim. Para mexer no túnel depois, repita o `login`.
 
 ## 5. Código no servidor
 

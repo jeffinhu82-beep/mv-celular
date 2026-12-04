@@ -203,6 +203,7 @@ Pedido do dono da loja: manter o vermelho e fazer o resto combinar com ele. A sp
 
 - Docker Compose direto no VPS, sem painel. O Dokploy foi considerado e descartado em 2026-11-27: o deploy automático dele pede o painel exposto (e o painel tem histórico de falhas de segurança), ele ocupa memória num VPS pequeno e é mais uma camada para uma loja só. Se um dia fizer sentido, o mesmo `docker-compose.prod.yml` entra nele como app Compose.
 - Cada projeto do VPS tem o seu compose e o seu próprio `cloudflared` com o token do seu túnel. Não há rede nem proxy compartilhados, então o `api` de um projeto não colide com o de outro. A rota do túnel aponta para `http://web:80`.
+- O `cloudflared` leva `TUNNEL_URL=http://web:80` no compose. Um túnel criado pela linha de comando (sem o painel Zero Trust, que pede cartão) não tem rotas remotas e usa essa origem. Num túnel criado pelo painel, a rota remota prevalece e a variável não muda nada.
 - Nenhuma porta publicada: só `expose`. Firewall com entrada só na 22; como o Docker não publica nada, não precisa de `ufw-docker`.
 - O compose de produção tem `name: loja` (volumes `loja_pgdata` e `loja_uploads`), separado do projeto de dev `loja-assistencia`. O `.env` do servidor traz `COMPOSE_FILE=docker-compose.prod.yml`, para `docker compose` funcionar na pasta sem `-f`.
 - O nginx resolve `api` pelo DNS do Docker a cada 10 s (`resolver 127.0.0.11`), porque um redeploy só da API troca o IP do container e o nginx guardaria o antigo.
