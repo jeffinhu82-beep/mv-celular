@@ -50,6 +50,12 @@ test('abrir caixa, vender com troco e fechar sem diferença', async ({ page }) =
 
   await page.goto('/caixa');
   await expect(page.getByText('Recebimento de venda').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Relatório parcial' }).click();
+  const partial = page.getByRole('dialog', { name: 'Relatório de caixa' });
+  await expect(partial).toContainText('Parcial (caixa aberto)');
+  await partial.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(partial).toBeHidden();
+
   await page.getByRole('button', { name: 'Fechar caixa' }).click();
   const close = page.getByRole('dialog', { name: 'Fechar caixa' });
   await expect(close.getByRole('row', { name: /Dinheiro na gaveta/ })).toContainText('150,00');
@@ -57,6 +63,14 @@ test('abrir caixa, vender com troco e fechar sem diferença', async ({ page }) =
   await close.getByLabel('Dinheiro contado na gaveta').fill('15000');
   await expect(close.getByRole('status')).toContainText('Bateu certinho');
   await close.getByRole('button', { name: 'Fechar caixa' }).click();
+
+  const report = page.getByRole('dialog', { name: 'Relatório de caixa' });
+  await expect(report).toBeVisible();
+  await expect(report).toContainText('Fechado por');
+  await expect(report).not.toContainText('Parcial (caixa aberto)');
+  await expect(report).toContainText('150,00');
+  await report.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(report).toBeHidden();
 
   await expect(page.getByRole('heading', { name: 'Caixa fechado' })).toBeVisible();
   await page.getByRole('tab', { name: 'Histórico de caixas' }).click();

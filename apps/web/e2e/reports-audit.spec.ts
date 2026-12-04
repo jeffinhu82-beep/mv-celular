@@ -13,6 +13,9 @@ test('relatórios trocam de aba, exportam CSV e a auditoria mostra quem entrou',
   await close.getByLabel('Dinheiro contado na gaveta').fill('5000');
   await expect(close.getByRole('status')).toContainText('Bateu certinho');
   await close.getByRole('button', { name: 'Fechar caixa' }).click();
+  const report = page.getByRole('dialog', { name: 'Relatório de caixa' });
+  await expect(report).toContainText('Fechado por');
+  await report.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Caixa fechado' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Relatórios' }).first().click();

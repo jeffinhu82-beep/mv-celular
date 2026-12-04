@@ -89,7 +89,7 @@ function OpenCashCard({ lastCounted }: { lastCounted: number | null }) {
   );
 }
 
-function CurrentCash({ session }: { session: CashSessionView }) {
+function CurrentCash({ session, onClosed }: { session: CashSessionView; onClosed(sessionId: string): void }) {
   const { can, canAny } = useAuth();
   const [movement, setMovement] = useState<MovementKind | null>(null);
   const [closing, setClosing] = useState(false);
@@ -225,7 +225,7 @@ function CurrentCash({ session }: { session: CashSessionView }) {
       </Card>
 
       <MovementDialog kind={movement} onOpenChange={(open) => !open && setMovement(null)} />
-      <CloseCashDialog session={session} open={closing} onOpenChange={setClosing} onClosed={setReportId} />
+      <CloseCashDialog session={session} open={closing} onOpenChange={setClosing} onClosed={onClosed} />
       <CashReportDialog sessionId={reportId} onOpenChange={(open) => !open && setReportId(null)} />
     </div>
   );
@@ -388,6 +388,7 @@ export function CashPage() {
   });
   const session = current.data?.session ?? null;
   const lastClosed = lastSessions.data?.items.find((row) => row.status === 'closed');
+  const [closedReportId, setClosedReportId] = useState<string | null>(null);
 
   return (
     <>
@@ -401,7 +402,7 @@ export function CashPage() {
           {current.isPending ? (
             <Skeleton className="h-64 w-full" />
           ) : session ? (
-            <CurrentCash session={session} />
+            <CurrentCash session={session} onClosed={setClosedReportId} />
           ) : (
             <OpenCashCard lastCounted={lastClosed?.countedCashCents ?? null} />
           )}
@@ -410,6 +411,7 @@ export function CashPage() {
           <CashHistory hasOpenSession={Boolean(session)} />
         </TabsContent>
       </Tabs>
+      <CashReportDialog sessionId={closedReportId} onOpenChange={(open) => !open && setClosedReportId(null)} />
     </>
   );
 }
