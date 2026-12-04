@@ -201,10 +201,23 @@ Pedido do dono da loja: manter o vermelho e fazer o resto combinar com ele. A sp
 
 ## Produção
 
-- Docker Compose direto no VPS, sem painel. O Dokploy foi considerado e descartado em 2026-11-27: o deploy automático dele pede o painel exposto (e o painel tem histórico de falhas de segurança), ele ocupa memória num VPS pequeno e é mais uma camada para uma loja só. Se um dia fizer sentido, o mesmo `docker-compose.prod.yml` entra nele como app Compose.
+- Docker Compose gerenciado pelo Dokploy desde 2026-12-04, como app Compose com o mesmo `docker-compose.prod.yml`. Em 2026-11-27 o Dokploy tinha sido descartado: o deploy automático pede o painel exposto, o painel tem histórico de falhas de segurança, ele ocupa memória e era uma camada a mais para uma loja só. A decisão mudou porque o VPS vai hospedar sistemas de outros clientes, e um painel único para todos compensa a camada a mais. As mitigações:
+  - painel só por túnel SSH;
+  - bloco `DOCKER-USER` em `/etc/ufw/after.rules`, que descarta o que chega pela interface pública com destino a containers, fechando as portas 80, 443 e 3000 que o Dokploy publica;
+  - deploy só manual, sem webhook.
+- O Dokploy roda o compose com outro nome de projeto (`mvcelular-loja-…`), então os volumes de produção são `mvcelular-loja-…_pgdata` e `mvcelular-loja-…_uploads`. Os scripts `prod-*.sh` continuam no repo para um servidor sem painel, mas não rodam no servidor atual: subiriam o projeto `loja` antigo com o mesmo token de túnel.
+- Backup pelo Dokploy para um bucket privado do Backblaze B2, cifrado com rclone crypt. A chave fica no gerenciador de senhas. Os horários são de Brasília:
+
+  | O quê | Horário | Guarda |
+  | --- | --- | --- |
+  | Banco | 03:00 | os 30 últimos |
+  | Volume de fotos | 03:15 | os 14 últimos |
+  | O próprio Dokploy (banco dele com as variáveis dos apps, mais `/etc/dokploy`) | 03:30 | os 14 últimos |
+
+  No app Compose, o Restore do Dokploy roda `pg_restore --clean` no banco de produção. Por isso o teste de restauração é feito à parte, num Postgres descartável e sem rede (`~/dokploy/teste-restauracao.sh`, passo a passo em `DEPLOY.md`).
 - Cada projeto do VPS tem o seu compose e o seu próprio `cloudflared` com o token do seu túnel. Não há rede nem proxy compartilhados, então o `api` de um projeto não colide com o de outro. A rota do túnel aponta para `http://web:80`.
 - O `cloudflared` leva `TUNNEL_URL=http://web:80` no compose. Um túnel criado pela linha de comando (sem o painel Zero Trust, que pede cartão) não tem rotas remotas e usa essa origem. Num túnel criado pelo painel, a rota remota prevalece e a variável não muda nada.
-- Nenhuma porta publicada: só `expose`. Firewall com entrada só na 22; como o Docker não publica nada, não precisa de `ufw-docker`.
+- A loja não publica nenhuma porta: só `expose`. O firewall do provedor só deixa entrar pela 22. O Dokploy publica 80, 443 e 3000, e o bloco `DOCKER-USER` fecha essas portas para a internet.
 - O compose de produção tem `name: loja` (volumes `loja_pgdata` e `loja_uploads`), separado do projeto de dev `loja-assistencia`. O `.env` do servidor traz `COMPOSE_FILE=docker-compose.prod.yml`, para `docker compose` funcionar na pasta sem `-f`.
 - O nginx resolve `api` pelo DNS do Docker a cada 10 s (`resolver 127.0.0.11`), porque um redeploy só da API troca o IP do container e o nginx guardaria o antigo.
 - Logs de container com rotação (10 MB × 3) no próprio compose, para não lotar o disco.

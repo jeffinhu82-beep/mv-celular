@@ -1,12 +1,104 @@
 # Colocar no ar (VPS + Cloudflare)
 
-O desenho: um VPS no Brasil roda a loja com Docker Compose. A internet chega ao servidor só pela Cloudflare, através de um túnel que sai do próprio servidor (o container `cloudflared` do compose). O VPS não tem nenhuma porta aberta além do SSH. Não existe painel: deploy, backup e restauração são três scripts em `scripts/`.
+O desenho: um VPS no Brasil roda a loja com Docker Compose, gerenciada pelo Dokploy desde 2026-12-04. A internet chega ao servidor só pela Cloudflare, através de um túnel que sai do próprio servidor (o container `cloudflared` do compose). O VPS não tem nenhuma porta aberta além do SSH.
 
 ```
 cliente ──HTTPS──> Cloudflare ──túnel──> cloudflared ──> web (nginx) ──> api ──> postgres
 ```
 
 Contas e pagamentos são feitos por você ou pelo cliente. Nenhuma senha ou chave vai para o repositório.
+
+## Como está hoje: Dokploy
+
+O Dokploy roda no mesmo VPS e cuida da loja como um app Compose:
+
+- Projeto "MV Celular", app "Loja": branch `sistema-novo`, arquivo `docker-compose.prod.yml`, variáveis na aba Environment. O deploy é só manual, pelo botão Deploy do app (sem webhook).
+- O Dokploy dá ao projeto Compose o nome `mvcelular-loja-…`, então os containers e volumes são `mvcelular-loja-…-postgres-1`, `mvcelular-loja-…_pgdata`, `mvcelular-loja-…_uploads` e assim por diante. Os volumes `loja_pgdata` e `loja_uploads` são do caminho antigo e ficam no servidor até alguém decidir apagá-los.
+- O painel só abre por túnel SSH. Do seu Mac, rode `ssh -N -L 3000:127.0.0.1:3000 deploy@IP_DO_VPS` e abra http://localhost:3000. O Docker publica as portas 80, 443 e 3000 do Dokploy, mas um bloco `DOCKER-USER` em `/etc/ufw/after.rules` descarta tudo que chega pela interface pública com destino a containers.
+- **Não rode os scripts `prod-*.sh` neste servidor.** Eles sobem o projeto `loja` antigo com o mesmo token de túnel, e os dois atenderiam o site ao mesmo tempo.
+
+### Backups
+
+Os backups são configurados no Dokploy e vão cifrados para um bucket privado do Backblaze B2, cadastrado em Settings → S3 Destinations como "Backblaze B2":
+
+| O quê | Onde se configura | Horário (Brasília) | Guarda | Pasta no bucket |
+| --- | --- | --- | --- | --- |
+| Banco da loja | app Loja → Backups | 03:00 | os 30 últimos | `mv-celular/db/` |
+| Fotos e logo (volume `uploads`) | app Loja → Volume Backups | 03:15 | os 14 últimos | `mv-celular/uploads/` |
+| O próprio Dokploy: o banco dele, com projetos, apps e as variáveis de todos eles, e a pasta `/etc/dokploy` | Settings → Web Server → Backups | 03:30 | os 14 últimos | `dokploy/` |
+
+O Dokploy agenda em UTC: no painel aparecem `0 6`, `15 6` e `30 6 * * *`. A cada backup novo, os que passam do limite são apagados do bucket.
+
+A destination tem "Encrypt backups" ligado. Tudo passa pelo rclone crypt: o nome do arquivo continua legível e ganha `.bin` no fim. A chave fica no Dokploy e no gerenciador de senhas. Se o servidor morrer, só a cópia do gerenciador abre os backups. Como o backup do Dokploy leva as variáveis de todos os apps, essa chave protege todos os segredos do servidor.
+
+O Dokploy ainda não avisa quando um backup falha. Confira o bucket de vez em quando, ou configure um aviso em Settings → Notifications.
+
+### Testar a restauração
+
+O servidor tem o `~/dokploy/teste-restauracao.sh`, que faz o seguinte:
+
+1. Baixa o backup mais recente do banco.
+2. Pede a chave. Cole a do gerenciador de senhas; ela não aparece na tela.
+3. Abre o arquivo.
+4. Restaura num Postgres descartável e sem rede.
+5. Compara a quantidade de registros de cada tabela com a produção.
+
+O script não mexe na loja e apaga tudo no fim. Rode do seu Mac (o `-t` é o que esconde a chave enquanto você digita):
+
+```sh
+ssh -t deploy@IP_DO_VPS 'dokploy/teste-restauracao.sh'
+```
+
+Ele baixa o arquivo pela API do Dokploy, com a chave guardada em `~/dokploy/api-key`. Essa chave vence a cada 30 dias. Quando vencer, gere outra no perfil do usuário no painel e grave por cima desse arquivo.
+
+Não use o "Restore" do painel para testar: no app Compose, ele roda `pg_restore --clean` direto no banco da loja.
+
+### Voltar um backup à mão
+
+Este é o caminho quando não há mais Dokploy nem servidor. Precisa do rclone (`brew install rclone` no Mac), do Docker e da chave.
+
+1. No site do Backblaze (Buckets → Browse Files), baixe o arquivo para uma pasta vazia e entre nela.
+2. Abra o arquivo. O `read` espera você colar a chave e apertar Enter. Em `ARQUIVO` vai o nome sem o `.bin`:
+
+   ```sh
+   read -rs CHAVE && export RCLONE_CRYPT_PASSWORD=$(printf %s "$CHAVE" | rclone obscure -) && unset CHAVE
+   rclone cat --crypt-remote=. --crypt-filename-encryption=off :crypt:ARQUIVO > ARQUIVO
+   ```
+
+   O erro `failed to authenticate decrypted block` quer dizer que a chave está errada.
+3. Banco (`….sql.gz`): apesar do nome, é um `pg_dump -Fc` comprimido. Volta com `pg_restore`, não com `psql`. Pare a API antes e suba de novo depois:
+
+   ```sh
+   gunzip -c ARQUIVO > banco.dump
+   docker exec -i CONTAINER_DO_POSTGRES sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" -O --no-acl --clean --if-exists' < banco.dump
+   ```
+
+4. Fotos (`….tar`): o tar guarda o conteúdo do volume, sem a pasta de cima:
+
+   ```sh
+   docker run --rm -v VOLUME_DE_UPLOADS:/volume_data -v "$PWD":/b:ro ubuntu tar -C /volume_data -xf /b/ARQUIVO
+   ```
+
+5. Dokploy (`webserver-backup-….zip`): o zip tem `database.sql`, um `pg_dump -Fc` do banco do Dokploy com as variáveis de todos os apps, e `filesystem/`, a cópia de `/etc/dokploy`. Num Dokploy novo, use "Restore Backup" na tela de backups do Web Server.
+
+### Atualizar a loja
+
+1. Dê `git push` no branch `sistema-novo`.
+2. No painel, rode o backup do banco na mão: app Loja → Backups, botão de executar. O Dokploy não faz backup antes do deploy, como o `prod-deploy.sh` fazia.
+3. Clique em Deploy no app Loja. As migrations rodam sozinhas quando a API sobe.
+
+Faça fora do horário da loja: a troca leva alguns segundos.
+
+### Servidor novo com o Dokploy
+
+1. Faça os passos 2 e 3 deste guia no servidor novo e instale o Dokploy. Recoloque o bloco `DOCKER-USER` em `/etc/ufw/after.rules` antes de abrir o painel pelo túnel SSH.
+2. Cadastre o bucket em Settings → S3 Destinations, com a mesma chave de cifra do gerenciador de senhas.
+3. Restaure o backup do Dokploy ("Restore Backup" na tela de backups do Web Server). Ele traz de volta projetos, apps e variáveis.
+4. No app Loja, confira a aba Environment. `ADMIN_EMAIL` e `ADMIN_PASSWORD` têm que estar vazios, porque com o e-mail preenchido e sem senha a API não sobe num banco vazio. Depois clique em Deploy.
+5. Devolva o banco e as fotos. Aqui o "Restore" do painel serve, porque o banco novo não tem nada a perder. A receita manual acima também serve.
+6. Desligue o servidor antigo, se ele ainda estiver de pé. Com o mesmo token, os dois atenderiam o site ao mesmo tempo.
+
+O resto deste guia, dos passos 0 a 10, é o caminho sem painel que a loja usou até 2026-12-04: três scripts em `scripts/` fazem deploy, backup e restauração. Ele serve para montar um servidor do zero sem o Dokploy.
 
 ## 0. O que precisa existir
 
@@ -240,6 +332,8 @@ O `latest` pega o backup mais novo, menos os `-pre-restore`: assim, repetir uma 
 
 ## 10. Rotina
 
+Com o Dokploy, atualizar e montar um servidor novo seguem "Atualizar a loja" e "Servidor novo com o Dokploy", no topo. O que vem abaixo vale para o servidor sem painel.
+
 - **Atualizar o sistema:** `git push` no branch `sistema-novo` e, do seu Mac:
 
   ```sh
@@ -261,6 +355,8 @@ O `latest` pega o backup mais novo, menos os `-pre-restore`: assim, repetir uma 
 - **Voltar um backup:** `./scripts/prod-restore.sh` lista os backups; `./scripts/prod-restore.sh <arquivo>` restaura um específico.
 
 ## Servidor novo (o VPS morreu ou vai trocar de provedor)
+
+Isto é para o servidor sem painel. Com o Dokploy, siga "Servidor novo com o Dokploy", no topo: o `prod-restore.sh` procura os dumps do caminho antigo e não lê os backups cifrados do Dokploy.
 
 1. Faça os passos 2, 3 e 5 no servidor novo.
 2. No passo 6, use o `.env` guardado no gerenciador de senhas. A `SECRET_ENCRYPTION_KEY` e o token do túnel têm que ser os mesmos. Deixe `ADMIN_EMAIL` e `ADMIN_PASSWORD` vazios: os usuários vêm do backup. Com o e-mail preenchido e sem senha, a API não sobe num banco vazio.
