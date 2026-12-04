@@ -96,7 +96,7 @@ Se o Zero Trust exigir cartão e vocês não quiserem cadastrar, crie o túnel p
 
 ```sh
 mkdir -p ~/.cloudflared-admin
-CF='docker run --rm -it --user 1000:1000 -v /home/deploy/.cloudflared-admin:/home/nonroot/.cloudflared cloudflare/cloudflared:latest'
+CF='docker run --rm -it --user 1000:1000 -e HOME=/cf -v /home/deploy/.cloudflared-admin:/cf cloudflare/cloudflared:latest'
 $CF tunnel login
 $CF tunnel create loja
 $CF tunnel route dns loja loja.dominio.com.br
