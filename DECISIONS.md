@@ -185,7 +185,10 @@ Pedido do dono da loja: manter o vermelho e fazer o resto combinar com ele. A sp
 
 - Telas carregadas sob demanda (`React.lazy`), inclusive a Início, para o gráfico (recharts) não pesar no bundle inicial. Se um deploy novo invalidar um chunk já aberto, a tela de erro diz "O sistema foi atualizado" e só oferece recarregar.
 - Tabelas no celular: colunas secundárias somem (`hidden sm:table-cell`) e a informação vai como linha embaixo na célula principal. Colunas só de desktop usam `xl:`, não `lg:`: com a barra lateral (lg+), a área útil a 1024 px é ~736 px.
-- `DataTable` não força largura mínima: o texto quebra para caber. Ficam com rolagem horizontal de propósito só a matriz de permissões (primeira coluna fixa), as tabelas de taxas, o quadro Kanban e as faixas de abas.
+- `DataTable` não força largura mínima: o texto quebra para caber. Ficam com rolagem horizontal de propósito só o quadro Kanban, as faixas de abas e, no desktop, a matriz de permissões (primeira coluna fixa) e as tabelas de taxas; no celular essas duas viram listas.
+- Perfis e permissões: a matriz (perfis em colunas) só aparece a partir de 768 px. Abaixo disso, um seletor "Perfil para editar" mostra um perfil por vez, com cada permissão numa linha inteira tocável; o seletor marca "não salvo" nos perfis alterados, o perfil recém-criado já vem selecionado e a barra "Alterações não salvas" fica presa no rodapé com Descartar e Salvar. A troca é por `useMediaQuery`, não por CSS, para não duplicar os rótulos acessíveis.
+- Taxas no celular (abaixo de 640 px): cada forma vira um bloco com o switch "Repassar ao cliente" na linha do nome e Percentual/Fixo lado a lado. O simulador fica com Forma, Cliente paga e Loja recebe; parcela e taxa vão como linha embaixo da forma.
+- Abas: o foco por teclado/toque pinta o fundo da aba em vez do contorno, que a rolagem horizontal da faixa cortava em barras vermelhas.
 - Histórico de vendas: o filtro e a coluna de pagamento se chamam "Forma".
 
 ## Seed

@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/ui/input.tsx';
 import { MoneyInput, PercentInput } from '@/components/ui/masked.tsx';
 import { Badge } from '@/components/ui/misc.tsx';
 import { api, errorMessage } from '@/lib/api.ts';
+import { useMediaQuery } from '@/lib/hooks.ts';
 import type { FeeRuleRow, FeeSettings } from '@/lib/types.ts';
 import { useToast } from '@/lib/toast.tsx';
 import { SaveButton, SettingsSection } from './shared.tsx';
@@ -35,6 +36,7 @@ export function FeesTab() {
   const [draft, setDraft] = useState<FeeSettings | null>(null);
   const [simulateCents, setSimulateCents] = useState(30000);
   const [saving, setSaving] = useState(false);
+  const wide = useMediaQuery('(min-width: 640px)');
 
   useEffect(() => {
     if (fees.data) setDraft({ ...fees.data, rules: rowsFor(fees.data, fees.data.maxInstallments) });
@@ -81,7 +83,7 @@ export function FeesTab() {
         }
         footer={<SaveButton loading={saving} dirty={dirty} />}
       >
-        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:max-w-xl">
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:max-w-xl">
           <Field label="Máximo de parcelas no crédito">
             <NativeSelect value={draft.maxInstallments} onChange={(event) => setMaxInstallments(Number(event.target.value))}>
               {Array.from({ length: MAX_CREDIT_INSTALLMENTS }, (_, index) => index + 1).map((value) => (
@@ -95,55 +97,83 @@ export function FeesTab() {
             <MoneyInput value={draft.minInstallmentCents} onValueChange={(cents) => setDraft({ ...draft, minInstallmentCents: cents })} />
           </Field>
         </div>
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Forma
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Percentual
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Fixo por transação
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Repassar ao cliente
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {draft.rules.map((row, index) => (
-                <tr key={`${row.method}-${row.installments}`} className="border-b border-border/60">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium">
-                    {rowLabel(row)}
+        {wide ? (
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-muted">
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Forma
                   </th>
-                  <td className="px-3 py-2">
-                    <PercentInput aria-label={`Percentual ${rowLabel(row)}`} className="w-28" inputClassName="h-9" max={9999} value={row.percentBps} onValueChange={(bps) => updateRow(index, { percentBps: bps })} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <MoneyInput aria-label={`Valor fixo ${rowLabel(row)}`} className="h-9 w-32" value={row.fixedCents} onValueChange={(cents) => updateRow(index, { fixedCents: cents })} />
-                  </td>
-                  <td className="px-3 py-2">
-                    {row.method === 'cash' ? (
-                      <span className="text-xs text-muted">—</span>
-                    ) : (
-                      <Switch aria-label={`Repassar taxa ${rowLabel(row)}`} checked={row.passToCustomer} onCheckedChange={(checked) => updateRow(index, { passToCustomer: checked })} />
-                    )}
-                  </td>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Percentual
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Fixo por transação
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Repassar ao cliente
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {draft.rules.map((row, index) => (
+                  <tr key={`${row.method}-${row.installments}`} className="border-b border-border/60">
+                    <th scope="row" className="py-2 pr-3 text-left font-medium">
+                      {rowLabel(row)}
+                    </th>
+                    <td className="px-3 py-2">
+                      <PercentInput aria-label={`Percentual ${rowLabel(row)}`} className="w-28" inputClassName="h-9" max={9999} value={row.percentBps} onValueChange={(bps) => updateRow(index, { percentBps: bps })} />
+                    </td>
+                    <td className="px-3 py-2">
+                      <MoneyInput aria-label={`Valor fixo ${rowLabel(row)}`} className="h-9 w-32" value={row.fixedCents} onValueChange={(cents) => updateRow(index, { fixedCents: cents })} />
+                    </td>
+                    <td className="px-3 py-2">
+                      {row.method === 'cash' ? (
+                        <span className="text-xs text-muted">—</span>
+                      ) : (
+                        <Switch aria-label={`Repassar taxa ${rowLabel(row)}`} checked={row.passToCustomer} onCheckedChange={(checked) => updateRow(index, { passToCustomer: checked })} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 border-t border-border">
+            {draft.rules.map((row, index) => (
+              <li key={`${row.method}-${row.installments}`} className="grid grid-cols-1 gap-2.5 border-b border-border/60 py-3">
+                <div className="flex min-h-8 items-center justify-between gap-3">
+                  <p className="text-sm font-medium">{rowLabel(row)}</p>
+                  {row.method !== 'cash' && (
+                    <label className="flex items-center gap-2 text-xs text-muted">
+                      Repassar ao cliente
+                      <Switch aria-label={`Repassar taxa ${rowLabel(row)}`} checked={row.passToCustomer} onCheckedChange={(checked) => updateRow(index, { passToCustomer: checked })} />
+                    </label>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid grid-cols-1 gap-1 text-xs text-muted">
+                    Percentual
+                    <PercentInput aria-label={`Percentual ${rowLabel(row)}`} max={9999} value={row.percentBps} onValueChange={(bps) => updateRow(index, { percentBps: bps })} />
+                  </label>
+                  <label className="grid grid-cols-1 gap-1 text-xs text-muted">
+                    Fixo por transação
+                    <MoneyInput aria-label={`Valor fixo ${rowLabel(row)}`} value={row.fixedCents} onValueChange={(cents) => updateRow(index, { fixedCents: cents })} />
+                  </label>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </SettingsSection>
       <SettingsSection title="Simulador" description="Como fica uma venda com as taxas acima (ainda sem salvar).">
         <Field label="Valor da venda" className="mb-4 max-w-xs">
           <MoneyInput value={simulateCents} onValueChange={setSimulateCents} />
         </Field>
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full text-sm sm:min-w-[560px]">
             <thead>
               <tr className="border-b border-border text-left text-muted">
                 <th scope="col" className="py-2 pr-3 font-medium">
@@ -152,10 +182,10 @@ export function FeesTab() {
                 <th scope="col" className="px-3 py-2 text-right font-medium">
                   Cliente paga
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">
                   Parcela
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className="hidden px-3 py-2 text-right font-medium sm:table-cell">
                   Taxa
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
@@ -170,11 +200,12 @@ export function FeesTab() {
                   <tr key={method} className="border-b border-border/60">
                     <th scope="row" className="py-2 pr-3 text-left font-medium">
                       {PAYMENT_METHOD_LABELS[method]}
+                      <span className="block text-xs font-normal text-muted sm:hidden">Taxa {charge.feeCents ? formatMoney(-charge.feeCents) : formatMoney(0)}</span>
                     </th>
-                    <td className="px-3 py-2 text-right">{formatMoney(charge.chargedCents)}</td>
-                    <td className="px-3 py-2 text-right text-muted">—</td>
-                    <td className="px-3 py-2 text-right">{charge.feeCents ? formatMoney(-charge.feeCents) : formatMoney(0)}</td>
-                    <td className="px-3 py-2 text-right font-medium">{formatMoney(charge.netCents)}</td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{formatMoney(charge.chargedCents)}</td>
+                    <td className="hidden px-3 py-2 text-right text-muted sm:table-cell">—</td>
+                    <td className="hidden px-3 py-2 text-right sm:table-cell">{charge.feeCents ? formatMoney(-charge.feeCents) : formatMoney(0)}</td>
+                    <td className="px-3 py-2 text-right font-medium whitespace-nowrap">{formatMoney(charge.netCents)}</td>
                   </tr>
                 );
               })}
@@ -182,13 +213,16 @@ export function FeesTab() {
                 <tr key={option.installments} className="border-b border-border/60">
                   <th scope="row" className="py-2 pr-3 text-left font-medium">
                     Crédito {option.installments}x {!option.allowed && <Badge tone="muted">abaixo da parcela mínima</Badge>}
+                    <span className="block text-xs font-normal text-muted sm:hidden">
+                      {option.installments}x {formatMoney(option.installmentCents)} · taxa {option.feeCents ? formatMoney(-option.feeCents) : formatMoney(0)}
+                    </span>
                   </th>
-                  <td className="px-3 py-2 text-right">{formatMoney(option.chargedCents)}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-right whitespace-nowrap">{formatMoney(option.chargedCents)}</td>
+                  <td className="hidden px-3 py-2 text-right sm:table-cell">
                     {option.installments}x {formatMoney(option.installmentCents)}
                   </td>
-                  <td className="px-3 py-2 text-right">{option.feeCents ? formatMoney(-option.feeCents) : formatMoney(0)}</td>
-                  <td className="px-3 py-2 text-right font-medium">{formatMoney(option.netCents)}</td>
+                  <td className="hidden px-3 py-2 text-right sm:table-cell">{option.feeCents ? formatMoney(-option.feeCents) : formatMoney(0)}</td>
+                  <td className="px-3 py-2 text-right font-medium whitespace-nowrap">{formatMoney(option.netCents)}</td>
                 </tr>
               ))}
             </tbody>

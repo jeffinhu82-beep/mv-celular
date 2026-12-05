@@ -260,7 +260,7 @@ function SortableColumn({ column, onEdit }: { column: KanbanColumn; onEdit(): vo
       </button>
       <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: column.color }} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{column.name}</p>
+        <p className="text-sm font-medium break-words sm:truncate">{column.name}</p>
         <p className="text-xs text-muted">
           {STAGE_TYPE_LABELS[column.stageType]}
           {column.requiredFields.length > 0 && ` · ${column.requiredFields.length} exigência(s)`}

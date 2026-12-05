@@ -21,7 +21,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Configurações" description="Dados da loja, taxas das maquininhas, quadro de OS, impressão e padrões." />
       <Tabs value={tab} onValueChange={(value) => setParams({ aba: value }, { replace: true })}>
-        <TabsList className="max-w-full relative overflow-x-auto">
+        <TabsList>
           {TABS.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
               {item.label}

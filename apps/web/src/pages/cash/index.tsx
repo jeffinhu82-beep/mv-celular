@@ -349,7 +349,7 @@ function CashHistory({ hasOpenSession }: { hasOpenSession: boolean }) {
           <div className="text-right">
             <DifferenceValue cents={row.original.differenceCents} />
             {row.original.notes && (
-              <p className="ml-auto max-w-36 truncate text-xs text-muted sm:max-w-56" title={row.original.notes}>
+              <p className="ml-auto max-w-36 text-xs break-words whitespace-normal text-muted sm:max-w-56 sm:truncate" title={row.original.notes}>
                 {row.original.notes}
               </p>
             )}
