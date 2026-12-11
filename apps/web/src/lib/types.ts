@@ -52,6 +52,11 @@ export interface Product {
   name: string;
   sku: string | null;
   barcode: string | null;
+  gtin: string | null;
+  ncm: string | null;
+  cest: string | null;
+  goodsOrigin: number | null;
+  csosn: string | null;
   categoryId: string | null;
   category: Category | null;
   costCents?: number;
