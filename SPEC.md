@@ -40,7 +40,7 @@ Instruções para o agente:
 
 **Fica fora da v1:**
 
-- Emissão fiscal (NF-e, NFC-e, NFS-e). O comprovante é "não fiscal".
+- Emissão fiscal (NF-e, NFC-e, NFS-e) dentro do sistema. Ela entra depois da v1, pelo motor fiscal, porque a loja precisa emitir nota (decidido em 11/12/2026). Até lá, o comprovante impresso é "não fiscal" e não substitui a nota, que a loja continua emitindo por fora.
 - API oficial do WhatsApp. A v1 usa links `wa.me` que abrem o WhatsApp com a mensagem pronta, e o envio é um clique manual.
 - Integração com maquininha/TEF, conciliação bancária e Pix com confirmação automática.
 - Multiloja, e-commerce e app nativo.
@@ -475,4 +475,4 @@ Estas perguntas ainda precisam do dono da loja. Enquanto ele não responder, o C
 - [ ] Garantia padrão em dias. Padrão: 90.
 - [ ] Comissão para vendedor ou técnico? Padrão: fora da v1.
 - [ ] Onde vai rodar: servidor na nuvem (VPS, Railway, Render) ou computador da loja? Padrão: Docker Compose, que roda nos dois.
-- [ ] Precisa de nota fiscal agora? Padrão: não. Se precisar, vira uma integração separada com um emissor.
+- [x] Precisa de nota fiscal? Sim (decidido em 11/12/2026). Entra depois da v1, pela integração com o motor fiscal. Faltam o dono e o contador dizerem o regime tributário, como a loja emite nota hoje e com qual programa.
