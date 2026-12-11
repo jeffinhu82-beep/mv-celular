@@ -84,6 +84,7 @@ Escolhas feitas onde a `SPEC.md` é omissa ou ambígua. Regra geral: a opção m
 - Importação de CSV é tudo ou nada: uma linha inválida cancela o arquivo e a tela mostra os erros por linha.
 - Telefone repetido avisa, mas não bloqueia.
 - Busca global: clientes por nome/telefone/CPF, OS e vendas pelo número; cada resultado respeita as permissões.
+- Campos fiscais do produto (11/12/2026), todos opcionais enquanto a forma de emitir nota não está decidida: GTIN, NCM, CEST, origem da mercadoria e CSOSN. Gravam só os dígitos (`3926.90.90` vira `39269090`). O formulário mostra os campos só para produto; serviço fica com tudo vazio. O GTIN tem coluna própria, separada do código de barras, porque o código de barras pode ser um código interno e a nota recusa GTIN com dígito verificador errado; GTIN vazio sai na nota como "SEM GTIN". O CSOSN vale para empresa do Simples Nacional: se o contador disser que a loja é do regime normal, troca por CST. A importação de CSV aceita as colunas `gtin`, `ncm`, `cest`, `origem` e `csosn`, e a mudança desses campos entra no log do produto.
 
 ## Interface
 

@@ -7,6 +7,7 @@ import type { Router } from '../http/router.ts';
 import { applyStockChange, reservedInOpenOrders } from '../services/stock.ts';
 
 type ProductRow = Prisma.ProductGetPayload<{ include: { category: true } }>;
+type ProductData = ReturnType<typeof productSchema.parse>;
 
 function presentProduct(product: ProductRow, reserved = 0) {
   return {
@@ -33,6 +34,15 @@ function productWhere(query: Record<string, string | undefined>): Prisma.Product
     ];
   }
   return where;
+}
+
+function fiscalFields(input: ProductData) {
+  if (input.type === 'service') return { gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null };
+  return { gtin: input.gtin, ncm: input.ncm, cest: input.cest, goodsOrigin: input.goodsOrigin, csosn: input.csosn };
+}
+
+function fiscalSnapshot(product: Pick<ProductRow, 'gtin' | 'ncm' | 'cest' | 'goodsOrigin' | 'csosn'>) {
+  return { gtin: product.gtin, ncm: product.ncm, cest: product.cest, goodsOrigin: product.goodsOrigin, csosn: product.csosn };
 }
 
 function nullIfEmpty(value: string | null | undefined) {
@@ -111,6 +121,7 @@ export function catalogRoutes(r: Router) {
           name: input.name,
           sku: nullIfEmpty(input.sku),
           barcode: isService ? null : nullIfEmpty(input.barcode),
+          ...fiscalFields(input),
           categoryId: input.categoryId,
           costCents: isService ? 0 : input.costCents,
           priceCents: input.priceCents,
@@ -152,6 +163,7 @@ export function catalogRoutes(r: Router) {
           name: input.name,
           sku: nullIfEmpty(input.sku),
           barcode: isService ? null : nullIfEmpty(input.barcode),
+          ...fiscalFields(input),
           categoryId: input.categoryId,
           costCents: isService ? 0 : ctx.can('product.cost.view') ? input.costCents : before.costCents,
           priceCents: input.priceCents,
@@ -169,8 +181,8 @@ export function catalogRoutes(r: Router) {
         action: priceChanged ? 'product.price_changed' : 'product.updated',
         entity: 'Product',
         entityId: id,
-        before: { name: before.name, priceCents: before.priceCents, costCents: before.costCents, active: before.active },
-        after: { name: updated.name, priceCents: updated.priceCents, costCents: updated.costCents, active: updated.active },
+        before: { name: before.name, priceCents: before.priceCents, costCents: before.costCents, active: before.active, ...fiscalSnapshot(before) },
+        after: { name: updated.name, priceCents: updated.priceCents, costCents: updated.costCents, active: updated.active, ...fiscalSnapshot(updated) },
         ip: ctx.ip,
       });
       return updated;
@@ -275,6 +287,7 @@ export function catalogRoutes(r: Router) {
             name: input.name,
             sku: nullIfEmpty(input.sku),
             barcode: isService ? null : nullIfEmpty(input.barcode),
+            ...fiscalFields(input),
             costCents: isService ? 0 : input.costCents,
             priceCents: input.priceCents,
             minStock: isService ? 0 : input.minStock,

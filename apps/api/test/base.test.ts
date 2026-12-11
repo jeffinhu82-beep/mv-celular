@@ -181,6 +181,82 @@ describe('produtos e estoque', () => {
     expect((await t.db.product.findUniqueOrThrow({ where: { id } })).costCents).toBe(costBefore);
     expect(costBefore).toBeGreaterThan(0);
   });
+
+  it('campos fiscais são opcionais, gravam só os dígitos e a origem 0 continua 0', async () => {
+    const created = await admin.post('/api/products', {
+      type: 'product',
+      name: 'Capa fiscal',
+      priceCents: 4990,
+      gtin: '789 1234 567895',
+      ncm: '3926.90.90',
+      cest: '21.053.00',
+      goodsOrigin: 0,
+      csosn: '102',
+    });
+    expect(created.status).toBe(200);
+    const id = created.body.id as string;
+    const saved = (await admin.get(`/api/products/${id}`)).body;
+    expect(saved).toMatchObject({ gtin: '7891234567895', ncm: '39269090', cest: '2105300', goodsOrigin: 0, csosn: '102' });
+
+    const cleared = await admin.put(`/api/products/${id}`, { type: 'product', name: 'Capa fiscal', priceCents: 4990, gtin: '', ncm: '', cest: null, csosn: '' });
+    expect(cleared.status).toBe(200);
+    expect(await t.db.product.findUniqueOrThrow({ where: { id } })).toMatchObject({ gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null });
+
+    const plain = await admin.post('/api/products', { type: 'product', name: 'Capa sem nota', priceCents: 2990 });
+    expect(plain.status).toBe(200);
+    expect(plain.body).toMatchObject({ gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null });
+  });
+
+  it('campo fiscal inválido volta com a mensagem no campo', async () => {
+    const base = { type: 'product', name: 'Capa inválida', priceCents: 1000 };
+    const cases: [Record<string, unknown>, string, string][] = [
+      [{ ncm: '8517130' }, 'ncm', 'O NCM tem 8 dígitos'],
+      [{ cest: '21053' }, 'cest', 'O CEST tem 7 dígitos'],
+      [{ gtin: '7891234567890' }, 'gtin', 'GTIN inválido. Confira os números embaixo do código de barras'],
+      [{ goodsOrigin: 9 }, 'goodsOrigin', 'Origem inválida'],
+      [{ csosn: '999' }, 'csosn', 'CSOSN inválido'],
+    ];
+    for (const [fields, path, message] of cases) {
+      const response = await admin.post('/api/products', { ...base, ...fields });
+      expect(response.status).toBe(400);
+      expect(response.body.error.details.issues).toEqual([{ path, message }]);
+    }
+    expect(await t.db.product.count({ where: { name: 'Capa inválida' } })).toBe(0);
+  });
+
+  it('serviço não guarda campos fiscais de mercadoria', async () => {
+    const response = await admin.post('/api/products', { type: 'service', name: 'Troca de tela fiscal', priceCents: 15000, ncm: '85171300', goodsOrigin: 0, csosn: '102' });
+    expect(response.status).toBe(200);
+    expect(await t.db.product.findUniqueOrThrow({ where: { id: response.body.id } })).toMatchObject({ ncm: null, goodsOrigin: null, csosn: null });
+  });
+
+  it('mudança de campo fiscal fica no log', async () => {
+    const created = await admin.post('/api/products', { type: 'product', name: 'Fone fiscal', priceCents: 5990, ncm: '85183000' });
+    const id = created.body.id as string;
+    const response = await admin.put(`/api/products/${id}`, { type: 'product', name: 'Fone fiscal', priceCents: 5990, ncm: '85176277', goodsOrigin: 1 });
+    expect(response.status).toBe(200);
+    const log = await t.db.auditLog.findFirstOrThrow({ where: { action: 'product.updated', entityId: id } });
+    expect(log.before).toMatchObject({ ncm: '85183000', goodsOrigin: null });
+    expect(log.after).toMatchObject({ ncm: '85176277', goodsOrigin: 1 });
+  });
+
+  it('importação aceita as colunas fiscais e recusa o arquivo com NCM errado', async () => {
+    const ok = await admin.post('/api/products/import', {
+      rows: [{ type: 'product', name: 'Cabo importado', priceCents: 2500, ncm: '8544.42.00', goodsOrigin: 2, csosn: '500', gtin: '96385074' }],
+    });
+    expect(ok.status).toBe(200);
+    expect(await t.db.product.findFirstOrThrow({ where: { name: 'Cabo importado' } })).toMatchObject({ ncm: '85444200', goodsOrigin: 2, csosn: '500', gtin: '96385074' });
+
+    const bad = await admin.post('/api/products/import', {
+      rows: [
+        { type: 'product', name: 'Cabo certo', priceCents: 2500 },
+        { type: 'product', name: 'Cabo errado', priceCents: 2500, ncm: '85444' },
+      ],
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.message).toBe('Linha 3: O NCM tem 8 dígitos');
+    expect(await t.db.product.count({ where: { name: { in: ['Cabo certo', 'Cabo errado'] } } })).toBe(0);
+  });
 });
 
 describe('configurações', () => {

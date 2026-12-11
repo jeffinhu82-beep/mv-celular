@@ -10,6 +10,7 @@ import {
   UNLOCK_TYPES,
   WHATSAPP_TRIGGERS,
 } from './constants.ts';
+import { CSOSN_CODES, isValidGtin } from './fiscal.ts';
 import { onlyDigits } from './format.ts';
 import { PAYMENT_METHODS } from './money/fees.ts';
 import { PERMISSION_KEYS } from './permissions.ts';
@@ -25,6 +26,14 @@ const optionalText = z
   .nullable()
   .transform((value) => (value ? value : null));
 const requiredText = (label: string, max = 200) => z.string().trim().min(1, `${label} é obrigatório`).max(max);
+const optionalCode = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((value) => (value ? value.replace(/[\s.-]/g, '') : null));
+const fiscalDigits = (label: string, length: number) =>
+  optionalCode.refine((value) => value === null || (value.length === length && /^\d+$/.test(value)), `${label} tem ${length} dígitos`);
 const uuid = z.uuid('Identificador inválido');
 const optionalUuid = z
   .union([z.uuid(), z.literal(''), z.null()])
@@ -118,6 +127,17 @@ export const productSchema = z.object({
   name: requiredText('Nome', 160),
   sku: optionalText,
   barcode: optionalText,
+  gtin: optionalCode.refine((value) => value === null || isValidGtin(value), 'GTIN inválido. Confira os números embaixo do código de barras'),
+  ncm: fiscalDigits('O NCM', 8),
+  cest: fiscalDigits('O CEST', 7),
+  goodsOrigin: z
+    .int('Origem inválida')
+    .min(0, 'Origem inválida')
+    .max(8, 'Origem inválida')
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
+  csosn: optionalCode.refine((value) => value === null || CSOSN_CODES.includes(value), 'CSOSN inválido'),
   categoryId: optionalUuid,
   costCents: cents.default(0),
   priceCents: cents,
