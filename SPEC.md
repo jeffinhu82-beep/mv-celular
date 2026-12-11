@@ -40,7 +40,7 @@ Instruções para o agente:
 
 **Fica fora da v1:**
 
-- Emissão fiscal (NF-e, NFC-e, NFS-e) dentro do sistema. Ela entra depois da v1, pelo motor fiscal, porque a loja precisa emitir nota (decidido em 11/12/2026). Até lá, o comprovante impresso é "não fiscal" e não substitui a nota, que a loja continua emitindo por fora.
+- Emissão fiscal (NF-e, NFC-e, NFS-e) dentro do sistema. A loja precisa emitir nota (decidido em 11/12/2026), e isso entra depois da v1. O caminho ainda não está decidido: em SC, a nota de venda ao consumidor só sai por um PAF-NFC-e credenciado, um só por loja (RICMS/SC, Anexo 11, arts. 94 e 95-B). Ou este sistema vira esse PAF, ou a loja usa um PAF de terceiro e este sistema se integra a ele. Até lá, o comprovante impresso é "não fiscal" e não substitui a nota.
 - API oficial do WhatsApp. A v1 usa links `wa.me` que abrem o WhatsApp com a mensagem pronta, e o envio é um clique manual.
 - Integração com maquininha/TEF, conciliação bancária e Pix com confirmação automática.
 - Multiloja, e-commerce e app nativo.
@@ -475,4 +475,4 @@ Estas perguntas ainda precisam do dono da loja. Enquanto ele não responder, o C
 - [ ] Garantia padrão em dias. Padrão: 90.
 - [ ] Comissão para vendedor ou técnico? Padrão: fora da v1.
 - [ ] Onde vai rodar: servidor na nuvem (VPS, Railway, Render) ou computador da loja? Padrão: Docker Compose, que roda nos dois.
-- [x] Precisa de nota fiscal? Sim (decidido em 11/12/2026). Entra depois da v1, pela integração com o motor fiscal. Faltam o dono e o contador dizerem o regime tributário, como a loja emite nota hoje e com qual programa.
+- [x] Precisa de nota fiscal? Sim (decidido em 11/12/2026). Entra depois da v1, e o caminho ainda não está decidido (PAF próprio ou PAF de terceiro integrado). Faltam o dono e o contador dizerem o regime tributário, o CNAE e como a loja emite nota hoje, com qual programa.
