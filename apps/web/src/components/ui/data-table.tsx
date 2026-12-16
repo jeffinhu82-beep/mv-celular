@@ -67,7 +67,7 @@ export function DataTable<T extends RowData>({ columns, data, loading, empty, on
                   key={row.id}
                   className={cn(
                     'border-b border-border/60 transition-colors last:border-0',
-                    onRowClick && 'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2',
+                    onRowClick && 'cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                     rowClassName?.(row.original),
                   )}
                   {...(onRowClick

@@ -70,7 +70,7 @@ export function MovementsTab({ productId, onClearProduct }: { productId: string 
         meta: { align: 'right' },
         cell: (info) => {
           const value = info.getValue();
-          return <span className={value < 0 ? 'text-primary-text' : 'text-success'}>{value > 0 ? `+${value}` : `−${Math.abs(value)}`}</span>;
+          return <span className={value < 0 ? 'text-danger-text' : 'text-success'}>{value > 0 ? `+${value}` : `−${Math.abs(value)}`}</span>;
         },
       }),
       ...(showCost

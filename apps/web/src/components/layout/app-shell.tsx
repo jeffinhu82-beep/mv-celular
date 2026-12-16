@@ -8,10 +8,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { api } from '@/lib/api.ts';
 import { useAuth, useUser } from '@/lib/auth.tsx';
 import type { StoreSettings } from '@/lib/types.ts';
-import { cn, storeInitial } from '@/lib/utils.ts';
+import { cn } from '@/lib/utils.ts';
 import { NAV_ITEMS } from '@/nav.ts';
 import { CashStatus } from './cash-status.tsx';
 import { GlobalSearch } from './global-search.tsx';
+import { StoreMark } from './store-mark.tsx';
 
 export function useStoreSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: () => api.get<StoreSettings>('/api/settings'), staleTime: 5 * 60_000 });
@@ -20,15 +21,9 @@ export function useStoreSettings() {
 function Brand() {
   const settings = useStoreSettings();
   return (
-    <div className="flex items-center gap-2.5 px-4 py-4">
-      {settings.data?.logoUrl ? (
-        <img src={settings.data.logoUrl} alt="" className="size-8 rounded-md object-contain" />
-      ) : (
-        <div className="flex size-8 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-sm font-bold text-primary-text" aria-hidden>
-          {storeInitial(settings.data?.name)}
-        </div>
-      )}
-      <span className="truncate text-sm font-semibold">{settings.data?.name ?? 'Loja'}</span>
+    <div className="flex min-w-0 items-center gap-2.5 px-4">
+      <StoreMark name={settings.data?.name} logoUrl={settings.data?.logoUrl} />
+      <span className="line-clamp-2 min-w-0 text-sm leading-tight font-semibold">{settings.data?.name ?? 'Loja'}</span>
     </div>
   );
 }
@@ -37,7 +32,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { canAny } = useAuth();
   const items = NAV_ITEMS.filter((item) => item.ready && (!item.anyOf || canAny(item.anyOf)));
   return (
-    <nav aria-label="Menu principal" className="flex flex-col gap-0.5 px-2">
+    <nav aria-label="Menu principal" className="flex flex-col gap-0.5 px-3 py-3">
       {items.map((item) => (
         <NavLink
           key={item.to}
@@ -46,8 +41,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              isActive ? 'bg-primary/10 text-primary-text' : 'text-muted hover:bg-surface-2 hover:text-text',
+              'relative flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors lg:py-2',
+              isActive
+                ? 'bg-primary/10 text-primary-text before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-primary'
+                : 'text-muted hover:bg-surface-hover hover:text-text',
             )
           }
         >
@@ -73,8 +70,8 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-2" aria-label={`Menu do usuário ${user.name}`}>
-          <span className="flex size-8 items-center justify-center rounded-full bg-surface-3 text-xs font-semibold">{initials}</span>
+        <button type="button" className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-surface-hover data-[state=open]:bg-surface-hover" aria-label={`Menu do usuário ${user.name}`}>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-3 text-xs font-semibold">{initials}</span>
           <span className="hidden text-left md:block">
             <span className="block text-sm leading-tight font-medium">{user.name}</span>
             <span className="block text-xs leading-tight text-muted">{user.roleName}</span>
@@ -127,7 +124,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         Pular para o conteúdo
       </a>
       <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-border bg-surface lg:flex">
-        <Brand />
+        <div className="flex h-14 shrink-0 items-center border-b border-border">
+          <Brand />
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">
           <NavList />
         </div>
@@ -135,10 +134,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-black/60 lg:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface pt-[env(safe-area-inset-top)] focus:outline-none lg:hidden" aria-describedby={undefined}>
+          <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-scrim lg:hidden" />
+          <DialogPrimitive.Content
+            className="animate-slide-in-left fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface pt-[env(safe-area-inset-top)] shadow-dialog focus:outline-none lg:hidden"
+            aria-describedby={undefined}
+          >
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-            <div className="flex items-center justify-between pr-2">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2">
               <Brand />
               <DialogPrimitive.Close asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="Fechar menu">
@@ -154,18 +156,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-4">
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu" onClick={() => setDrawer(true)}>
+        <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-border bg-surface px-3 pt-[env(safe-area-inset-top)] sm:px-4">
+          <Button variant="ghost" size="icon" className="-ml-1 lg:hidden" aria-label="Abrir menu" onClick={() => setDrawer(true)}>
             <Menu />
           </Button>
           <button
             type="button"
             onClick={() => setSearch(true)}
-            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-muted transition-colors hover:border-border-strong sm:max-w-md"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-border-strong hover:bg-surface sm:max-w-md"
           >
             <Search className="size-4 shrink-0" aria-hidden />
             <span className="truncate">Buscar cliente, OS ou venda</span>
-            <kbd className="ml-auto hidden rounded border border-border px-1.5 text-[11px] sm:inline">Ctrl K</kbd>
+            <kbd className="ml-auto hidden rounded border border-border bg-surface px-1.5 py-px font-sans text-[11px] font-medium text-muted sm:inline">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
             <CashStatus />

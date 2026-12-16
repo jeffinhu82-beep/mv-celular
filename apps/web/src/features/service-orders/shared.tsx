@@ -85,7 +85,7 @@ export function FlagBadges({ flags, staleDays }: { flags: OsFlags; staleDays?: n
   return (
     <>
       {flags.late && (
-        <Badge tone="primary">
+        <Badge tone="danger">
           <AlarmClock className="size-3" aria-hidden /> Atrasada
         </Badge>
       )}

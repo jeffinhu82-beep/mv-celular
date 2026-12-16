@@ -187,7 +187,7 @@ function RolesMatrix({ roles, drafts, update, togglePermission, onRemove }: Edit
                 </th>
               </tr>
               {group.items.map((permission) => (
-                <tr key={permission.key} className="border-b border-border/60 hover:bg-surface-2/40">
+                <tr key={permission.key} className="border-b border-border/60 hover:bg-surface-hover">
                   <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2 text-left font-normal">
                     {permission.label}
                   </th>

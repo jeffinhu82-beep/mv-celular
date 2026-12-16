@@ -262,7 +262,7 @@ function SaleView({ sale }: { sale: SaleDetail }) {
               {sale.payments.length > 0 && (
                 <ul className="divide-y divide-border">
                   {sale.payments.map((payment) => (
-                    <li key={payment.id} className={cn('flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm', payment.reversedAt && 'opacity-70')}>
+                    <li key={payment.id} className={cn('flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm', payment.reversedAt && 'text-muted')}>
                       <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-2 font-medium">
                           {methodLabel(payment.method, payment.installments)}
@@ -316,7 +316,7 @@ function SaleView({ sale }: { sale: SaleDetail }) {
                 {marginCents !== undefined && (
                   <div className="mt-1 flex justify-between gap-3 border-t border-border pt-2 text-sm font-semibold">
                     <span>{showFinance ? 'Margem após taxas' : 'Margem'}</span>
-                    <span className={cn('num', marginCents < 0 ? 'text-primary-text' : 'text-success')}>
+                    <span className={cn('num', marginCents < 0 ? 'text-danger-text' : 'text-success')}>
                       {formatMoney(marginCents)}
                       {marginBps !== null && <span className="ml-1 text-xs font-normal text-muted">({formatBps(marginBps)})</span>}
                     </span>

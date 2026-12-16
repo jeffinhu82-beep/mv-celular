@@ -152,7 +152,7 @@ function DetailBody({
         </Badge>
         <FlagBadges flags={os.flags} staleDays={staleDays} />
         {os.sale && (
-          <Link to={`/vendas/${os.sale.id}`} className="text-xs text-info underline-offset-2 hover:underline">
+          <Link to={`/vendas/${os.sale.id}`} className="text-xs text-primary-text underline-offset-2 hover:underline">
             Venda {os.sale.number ?? ''} · {SALE_STATUS_LABELS[os.sale.status]}
           </Link>
         )}
@@ -295,9 +295,9 @@ function DetailBody({
           <div className="mt-3 flex flex-col gap-1 text-sm">
             {os.parentOs && (
               <p className="flex items-center gap-1.5">
-                <ShieldCheck className="size-4 text-info" aria-hidden />
+                <ShieldCheck className="size-4 text-muted" aria-hidden />
                 Retorno de garantia da{' '}
-                <Link to={`/os/${os.parentOs.id}`} className="num text-info underline-offset-2 hover:underline">
+                <Link to={`/os/${os.parentOs.id}`} className="num text-primary-text underline-offset-2 hover:underline">
                   {os.parentOs.number}
                 </Link>
                 {os.parentOs.warrantyUntil && <span className="text-muted">· garantia até {formatDate(os.parentOs.warrantyUntil)}</span>}
@@ -306,7 +306,7 @@ function DetailBody({
             {os.returns.map((entry) => (
               <p key={entry.id} className="text-muted">
                 Retorno aberto:{' '}
-                <Link to={`/os/${entry.id}`} className="num text-info underline-offset-2 hover:underline">
+                <Link to={`/os/${entry.id}`} className="num text-primary-text underline-offset-2 hover:underline">
                   {entry.number}
                 </Link>{' '}
                 em {formatDate(entry.createdAt)}
@@ -384,7 +384,7 @@ function Info({ label, value, mono, warn }: { label: string; value: string | nul
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className={cn('truncate', mono && 'num', warn && 'text-primary-text', !value && 'text-muted')} title={value ?? undefined}>
+      <dd className={cn('truncate', mono && 'num', warn && 'text-danger-text', !value && 'text-muted')} title={value ?? undefined}>
         {value || '—'}
       </dd>
     </div>
@@ -401,7 +401,7 @@ function Checklist({ os }: { os: ServiceOrderDetail }) {
       <ul className="flex flex-wrap gap-1.5">
         {entries.map(([item, ok]) => (
           <li key={item}>
-            <Badge tone={ok ? 'success' : 'primary'}>
+            <Badge tone={ok ? 'success' : 'danger'}>
               {item}: {ok ? 'OK' : 'Defeito'}
             </Badge>
           </li>
@@ -464,8 +464,8 @@ function Approval({ os }: { os: ServiceOrderDetail }) {
   }
   const approved = os.approvalStatus === 'approved';
   return (
-    <div className={cn('mt-3 flex items-start gap-2 rounded-lg border p-2.5 text-sm', approved ? 'border-success/30 bg-success/5' : 'border-primary/30 bg-primary/5')}>
-      {approved ? <ThumbsUp className="mt-0.5 size-4 text-success" aria-hidden /> : <ThumbsDown className="mt-0.5 size-4 text-primary-text" aria-hidden />}
+    <div className={cn('mt-3 flex items-start gap-2 rounded-lg border p-2.5 text-sm', approved ? 'border-success/30 bg-success/5' : 'border-danger/30 bg-danger/5')}>
+      {approved ? <ThumbsUp className="mt-0.5 size-4 text-success" aria-hidden /> : <ThumbsDown className="mt-0.5 size-4 text-danger-text" aria-hidden />}
       <div>
         <p className="font-medium">
           {approved ? 'Aprovado' : 'Recusado'} por {os.approvalBy ?? 'cliente'} · {channelLabel(os.approvalChannel)}
@@ -487,7 +487,7 @@ function Payments({ os }: { os: ServiceOrderDetail }) {
       ) : (
         <ul className="flex flex-col divide-y divide-border/60">
           {os.payments.map((payment) => (
-            <li key={payment.id} className={cn('flex items-start justify-between gap-3 py-1.5', payment.reversedAt && 'opacity-60')}>
+            <li key={payment.id} className={cn('flex items-start justify-between gap-3 py-1.5', payment.reversedAt && 'text-muted')}>
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-1.5">
                   {methodLabel(payment.method, payment.installments)}

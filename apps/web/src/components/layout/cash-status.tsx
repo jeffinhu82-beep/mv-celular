@@ -18,12 +18,12 @@ export function CashStatus() {
     </>
   );
   const className = cn(
-    'inline-flex h-8 items-center gap-2 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap',
-    session ? 'border-success/30 bg-success/10 text-success' : 'border-border text-muted',
+    'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors',
+    session ? 'border-success/25 bg-success/10 text-success' : 'border-border bg-surface-2 text-muted',
   );
   if (canAny(['cash.open_close', 'cash.income', 'cash.withdrawal_expense', 'finance.view'])) {
     return (
-      <Link to="/caixa" className={cn(className, 'hover:bg-surface-2')} title={label} aria-label={label}>
+      <Link to="/caixa" className={cn(className, session ? 'hover:border-success/50 hover:bg-success/15' : 'hover:border-border-strong hover:bg-surface-hover')} title={label} aria-label={label}>
         {content}
       </Link>
     );

@@ -106,7 +106,7 @@ export function ProductsTab({ type }: { type: 'product' | 'service' }) {
               cell: (info) => {
                 const value = info.getValue();
                 if (value === null || value === undefined) return <span className="text-muted">—</span>;
-                return <span className={value < 0 ? 'text-primary-text' : value < 2000 ? 'text-warning' : undefined}>{formatBps(value)}</span>;
+                return <span className={value < 0 ? 'text-danger-text' : value < 2000 ? 'text-warning' : undefined}>{formatBps(value)}</span>;
               },
             }),
           ]

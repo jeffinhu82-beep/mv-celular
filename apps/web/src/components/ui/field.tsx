@@ -23,11 +23,11 @@ export function Field({ label, error, hint, required, className, children }: Fie
     <div className={cn('flex flex-col gap-1.5', className)}>
       <Label htmlFor={id}>
         {label}
-        {required && <span className="ml-0.5 text-primary-text" aria-hidden>*</span>}
+        {required && <span className="ml-0.5 text-danger-text" aria-hidden>*</span>}
       </Label>
       {cloneElement(children, { id, 'aria-invalid': Boolean(error) || undefined, ...(describedBy ? { 'aria-describedby': describedBy } : {}) })}
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-warning">
+        <p id={`${id}-error`} className="text-xs text-danger-text">
           {error}
         </p>
       ) : hint ? (

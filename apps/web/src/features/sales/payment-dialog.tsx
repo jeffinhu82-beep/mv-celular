@@ -268,7 +268,7 @@ export function PaymentDialog({
 
 
               {blocking.map((error) => (
-                <p key={error} role="alert" className="flex gap-2 text-xs text-warning">
+                <p key={error} role="alert" className="flex gap-2 text-xs text-danger-text">
                   <AlertTriangle aria-hidden className="mt-px size-3.5 shrink-0" />
                   {error}
                 </p>
@@ -316,7 +316,7 @@ function MethodPicker({ onPick }: { onPick(method: PaymentMethod): void }) {
         {PAYMENT_METHODS.map((method) => {
           const Icon = METHOD_ICONS[method];
           return (
-            <Button key={method} variant="secondary" className="h-20 flex-col gap-2 hover:border-muted/60 [&_svg]:size-6" onClick={() => onPick(method)}>
+            <Button key={method} variant="secondary" className="h-20 flex-col gap-2 hover:border-border-strong [&_svg]:size-6" onClick={() => onPick(method)}>
               <Icon aria-hidden className="text-muted" />
               {PAYMENT_METHOD_LABELS[method]}
             </Button>
@@ -454,8 +454,8 @@ function PaymentLine({
                     onClick={() => option.allowed && onChange({ installments: option.installments })}
                     className={cn(
                       'border-t border-border',
-                      option.allowed ? 'cursor-pointer hover:bg-surface-3' : 'opacity-40',
-                      option.installments === payment.installments && 'bg-surface-3 font-medium text-text',
+                      option.allowed ? 'cursor-pointer hover:bg-surface-hover' : 'opacity-40',
+                      option.installments === payment.installments && 'bg-primary/10 font-medium text-text hover:bg-primary/10',
                     )}
                   >
                     <td className="py-1">{option.installments}x</td>

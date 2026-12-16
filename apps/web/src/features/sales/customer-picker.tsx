@@ -101,7 +101,7 @@ export const CustomerPicker = forwardRef<HTMLInputElement, { value: PickedCustom
         )}
       </div>
       {open && debounced.length >= 2 && (
-        <div role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-surface shadow-xl">
+        <div role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-surface shadow-popover">
           {items.length === 0 ? (
             <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm text-muted">
               <span>{results.isFetching ? 'Buscando…' : 'Nenhum cliente encontrado.'}</span>

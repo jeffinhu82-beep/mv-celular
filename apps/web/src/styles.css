@@ -2,24 +2,35 @@
 @import '@fontsource-variable/inter';
 
 :root {
-  --background: #110e0e;
-  --surface: #1a1716;
-  --surface-2: #221e1d;
-  --surface-hover: #272221;
-  --surface-3: #2c2726;
-  --border: #2e2928;
-  --border-strong: #403937;
-  --primary: #e93737;
-  --primary-solid: #c92a2a;
-  --primary-solid-hover: #b02424;
-  --primary-text: #f25e5e;
-  --text: #f7f3f2;
-  --text-muted: #aea5a3;
-  --success: #4cc38a;
-  --warning: #f0a83c;
-  --info: #79aee0;
+  --background: #f5f3f2;
+  --surface: #ffffff;
+  --surface-2: #faf8f7;
+  --surface-hover: #f2eeed;
+  --surface-3: #ebe6e4;
+  --border: #e5e0de;
+  --border-strong: #c9c1be;
+  --border-input: #8f8581;
+  --scrim: rgb(31 25 24 / 0.4);
+  --primary: #d51d33;
+  --primary-solid: #d51d33;
+  --primary-solid-hover: #b51022;
+  --primary-text: #b3142a;
+  --danger: #cc2f2f;
+  --danger-solid: #c42b2b;
+  --danger-solid-hover: #a82323;
+  --danger-text: #b42323;
+  --text: #1f1918;
+  --text-muted: #615855;
+  --success: #106a40;
+  --warning: #874d00;
+  --info: #5847c2;
+  --chart-1: #d51d33;
+  --chart-2: #0e8f79;
+  --chart-3: #b97c0c;
+  --chart-4: #7b6bd6;
+  --chart-5: #a39a97;
   --radius: 8px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -30,16 +41,36 @@
   --color-surface-3: var(--surface-3);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
+  --color-scrim: var(--scrim);
   --color-primary: var(--primary);
   --color-primary-text: var(--primary-text);
   --color-primary-solid: var(--primary-solid);
   --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-text: var(--danger-text);
   --color-text: var(--text);
   --color-muted: var(--text-muted);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --radius-md: var(--radius);
+  --radius-card: 10px;
+  --shadow-raised: 0 1px 2px 0 rgb(31 25 24 / 0.08);
+  --shadow-popover: 0 1px 3px 0 rgb(31 25 24 / 0.06), 0 10px 28px -8px rgb(31 25 24 / 0.18);
+  --shadow-dialog: 0 2px 8px 0 rgb(31 25 24 / 0.06), 0 28px 64px -20px rgb(31 25 24 / 0.34);
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-slide-in-right: slide-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-left: slide-in-left 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise-in: rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pop-in: pop-in 160ms ease-out;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -69,8 +100,12 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--primary-solid);
+  }
   ::selection {
-    background: color-mix(in srgb, var(--primary) 40%, transparent);
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
   * {
     scrollbar-width: thin;
@@ -83,6 +118,7 @@
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -96,13 +132,17 @@
   to { transform: translateX(0); }
 }
 @keyframes pop-in {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
-
-.animate-fade-in { animation: fade-in 150ms ease-out; }
-.animate-slide-in-right { animation: slide-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.animate-pop-in { animation: pop-in 160ms ease-out; }
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes rise-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
 
 .print-root { display: none; }
 

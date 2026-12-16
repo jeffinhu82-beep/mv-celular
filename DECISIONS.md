@@ -99,33 +99,43 @@ Escolhas feitas onde a `SPEC.md` é omissa ou ambígua. Regra geral: a opção m
 
 ## Paleta (substitui a tabela de Identidade visual da spec)
 
-Pedido do dono da loja: manter o vermelho e fazer o resto combinar com ele. A spec não foi alterada; os valores valem a partir daqui.
+Tema claro com o vermelho da loja (16/12/2026: o escuro ficava ruim de enxergar; pedido para clarear sem perder a identidade). O tema escuro anterior saiu inteiro; não há alternância. A base é o tema claro do boilerplate, com o vermelho no lugar do azul. A spec não foi alterada; os valores valem a partir daqui. Para outra marca, troque os tokens `--primary*` e `--chart-1` de `apps/web/src/styles.css`, a coluna Em conserto (`apps/api/src/seed/base.ts`) e os presets do quadro (`apps/web/src/pages/settings/kanban-tab.tsx`).
 
-| Token | Spec | Adotado | Motivo |
-| --- | --- | --- | --- |
-| `background` | `#06110c` | `#110e0e` | O fundo verde-escuro brigava com o vermelho; neutros grafite levemente quentes (matiz ~20°) acompanham o destaque |
-| `surface` | `#171717` | `#1a1716` | Mesma família quente |
-| `surface-2` | `#202020` | `#221e1d` | Campos e linhas alternadas |
-| `surface-hover` | — | `#272221` | Hover de linhas e itens (antes cor solta `#242424`) |
-| `surface-3` | — | `#2c2726` | Chips e controles sobre `surface-2` |
-| `border` | `#2A2A2A` | `#2e2928` | Divisórias |
-| `border-strong` | — | `#403937` | Hover de bordas e barra de rolagem (antes `#3a3a3a` solto) |
-| `primary` | `#E93737` | `#E93737` | Mantido: preenchimentos, borda de foco, item ativo, barras do gráfico |
-| `primary-solid` | `#C92A2A` | `#C92A2A` | Mantido: fundo de botão com texto branco (5,46:1) |
-| `primary-text` | — | `#f25e5e` | Texto vermelho pequeno (links, item ativo, valores): `#E93737` sobre as superfícies fica abaixo de 4,5:1; este dá ≥ 4,59:1 em todas, inclusive sobre `primary/10` |
-| `text` | `#F5F5F5` | `#f7f3f2` | Branco levemente quente |
-| `text-muted` | `#A3A3A3` | `#aea5a3` | ≥ 6,1:1 em todas as superfícies |
-| `success` | `#22C55E` | `#4cc38a` | Verde-jade menos saturado, não compete com o vermelho |
-| `warning` | `#F59E0B` | `#f0a83c` | Âmbar mais suave |
-| `info` | `#38BDF8` | `#79aee0` | Azul acinzentado |
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `background` | `#f5f3f2` | Fundo da página: cinza claro levemente quente, que acompanha o vermelho |
+| `surface` | `#ffffff` | Cards, diálogos, barra lateral, cabeçalho |
+| `surface-2` | `#faf8f7` | Campos e linhas alternadas |
+| `surface-hover` | `#f2eeed` | Hover de linhas e itens |
+| `surface-3` | `#ebe6e4` | Chips e controles sobre `surface-2` |
+| `border` | `#e5e0de` | Divisórias |
+| `border-strong` | `#c9c1be` | Hover de bordas e barra de rolagem |
+| `border-input` | `#8f8581` | Borda de campo, checkbox e switch (≥ 3,4:1 sobre branco e `surface-2`) |
+| `primary` | `#d51d33` | Marca, o vermelho do sistema antigo da loja: preenchimento, borda de foco, item ativo, série principal de gráfico (5,2:1 sobre branco) |
+| `primary-solid` / `-hover` | `#d51d33` / `#b51022` | Fundo de botão com texto branco (5,2:1 e 7,5:1); o hover é o do sistema antigo |
+| `primary-text` | `#b3142a` | Texto vermelho pequeno: links, item ativo (≥ 5,5:1 em todas as superfícies, inclusive `primary/10`) |
+| `danger` | `#cc2f2f` | Alerta: borda e fundo de atrasado, vencido, recusado, ação destrutiva |
+| `danger-solid` / `-hover` | `#c42b2b` / `#a82323` | Botão destrutivo com texto branco |
+| `danger-text` | `#b42323` | Texto de alerta, erro e valor negativo (≥ 5,2:1) |
+| `text` | `#1f1918` | Quase preto, quente |
+| `text-muted` | `#615855` | ≥ 5,5:1 em todas as superfícies |
+| `success` | `#106a40` | Texto e preenchimento (≥ 5,3:1) |
+| `warning` | `#874d00` | Âmbar escuro para servir de texto (≥ 5,4:1) |
+| `info` | `#5847c2` | Índigo (≥ 5,4:1) |
+| `chart-1` a `chart-5` | `#d51d33`, `#0e8f79`, `#b97c0c`, `#7b6bd6`, `#a39a97` | Séries de gráfico; `chart-1` é o vermelho da marca (vendas); `chart-5` é cinza e serve só para o que ainda falta numa pilha |
 
-- Classe para texto vermelho é `text-primary-text`; `text-primary` não é usada (ficaria abaixo de AA). Fundo, borda e anel continuam em `primary`.
-- Gráfico de vendas por dia usa `primary` (a spec diz que é a série principal; antes estava azul).
-- Cores das colunas do quadro harmonizadas na mesma família (seed e presets de Configurações): Recebido `#79AEE0`, Em análise `#A99AE6`, Orçamento enviado `#F0A83C`, Aguardando aprovação `#EC8A4C`, Em conserto `#E93737`, Aguardando peça `#E27BA8`, Pronto `#4CC38A`, Entregue `#2F9D6B`, Cancelado `#8C8381`. Colunas criadas pelo dono mantêm a cor que ele escolheu.
-- Ícones do PWA, `theme-color` e manifesto usam o fundo `#110e0e`.
+- Marca e alerta são da mesma família, então o vermelho aparece pouco: botão principal, item ativo do menu, foco, barras de vendas, marca da loja e a faixa do login. O resto é branco e cinza. Alerta usa os tokens `danger` (`text-danger-text`, `Badge tone="danger"`, `variant="danger"`, asterisco de obrigatório, erro de campo, login, autorização e toast). Âmbar (`warning`) fica para aviso que não impede nada.
+- Elevação: o que está no plano da página é card branco com borda de 1 px sobre o fundo cinza; sombra só no que flutua (`shadow-raised`, `shadow-popover`, `shadow-dialog`), tingida do tom do texto. Fundo atrás de diálogo é `bg-scrim`, não preto.
+- Raios: controles 8 px, cards 10 px (`rounded-card`), diálogos 12 px, painel inferior no celular 16 px. Diálogo no celular abre como painel inferior; de `sm` para cima é janela centralizada.
+- Login e troca de senha usam `AuthFrame` (`components/layout/auth-frame.tsx`): faixa vermelha com a marca da loja, cumprimento pela hora e o nome da loja, cartão branco por cima. O cumprimento é branco sólido: com `white/90` ficava em 4,43:1 sobre o vermelho.
+- Barra lateral e cabeçalho brancos; item ativo com fundo vermelho claro, texto vermelho e barra de 3 px à esquerda. Marca da loja (`StoreMark`) é a mesma no menu e no login.
+- Estado encerrado (card finalizado ou cancelado no quadro, pagamento estornado, venda cancelada, usuário inativo) usa `text-muted`, nunca opacidade, que derrubava o contraste abaixo de 4,5:1.
+- Cores das colunas do quadro no claro (seed e presets; todas ≥ 3:1 sobre branco, porque aparecem como bolinha ou faixa ao lado do nome): Recebido `#5B7896`, Em análise `#7B6BD6`, Orçamento enviado `#B97C0C`, Aguardando aprovação `#D0632A`, Em conserto `#C42B2B`, Aguardando peça `#C0508A`, Pronto `#178A52`, Entregue `#106A40`, Cancelado `#8C8381`. A migration `light_kanban_colors` troca só as colunas que ainda tinham a cor exata do tema escuro; cor escolhida pelo dono fica.
+- Balão de prévia do WhatsApp em Configurações usa as cores do WhatsApp claro (`#d9fdd3` e `#111b21`).
+- Ícones do PWA continuam os mesmos (fundo escuro com o desenho vermelho); `theme-color` é `#ffffff`, como o cabeçalho, e o fundo do manifesto é `#f5f3f2`.
+- Contraste conferido por script nas rotas principais em 1366 px e 390 px, mais login, ficha da OS, detalhe da venda e diálogo de pagamento: nenhum texto abaixo de 4,5:1 (3:1 para texto grande).
 - Sem logo cadastrado, a marca mostra a inicial do nome da loja (`storeInitial`), ignorando colchetes e símbolos.
-- Contraste conferido por script (cores com transparência compostas sobre o fundo real) nas rotas principais em 1366 px e 390 px, mais login, ficha da OS, diálogo de pagamento e venda pendente: nenhum texto abaixo de 4,5:1 (3:1 para texto grande). O atalho `F10` dentro do botão vermelho usa fundo `black/20` (com `white/15` ficava em 4,39:1).
-- Cor padrão de coluna no banco passou de `#A3A3A3` para `#8C8381` (migration `kanban_color_default`); na prática a API sempre recebe a cor.
+- Cor padrão de coluna no banco continua `#8C8381` (migration `kanban_color_default`); na prática a API sempre recebe a cor.
 - Caixas com `overflow-x-auto` levam `relative`: rótulos `sr-only` e inputs nativos absolutos escapavam da rolagem e faziam a página inteira rolar para o lado no celular.
 - Card "Formas de pagamento" da Início tem 3 colunas (Forma, Bruto, Líquido); a taxa aparece em linha menor sob o líquido. Com 4 colunas o líquido era cortado na grade de 3 colunas.
 - Na linha do tempo da venda, `sale.completed` aparece como "Venda registrada com saldo a receber" quando a venda nasceu com saldo (status `pending` no registro, venda ainda pendente ou com recebimento de saldo posterior).

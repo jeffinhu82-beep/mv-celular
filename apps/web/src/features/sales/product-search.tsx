@@ -87,7 +87,7 @@ export const ProductSearch = forwardRef<HTMLInputElement, { onPick(product: Prod
         className="w-full"
       />
       {open && debounced.length >= 2 && (
-        <div id="pos-product-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-md border border-border bg-surface shadow-xl">
+        <div id="pos-product-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-md border border-border bg-surface shadow-popover">
           {items.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted">
               <PackageSearch className="size-4" /> {results.isFetching ? 'Buscando…' : 'Nenhum produto encontrado.'}

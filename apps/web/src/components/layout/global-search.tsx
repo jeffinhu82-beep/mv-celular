@@ -83,9 +83,9 @@ export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-black/70" />
+        <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-scrim" />
         <DialogPrimitive.Content
-          className="fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden border border-border bg-surface shadow-2xl sm:top-[12vh] sm:rounded-md"
+          className="animate-fade-in fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden border-b border-border bg-surface shadow-dialog focus:outline-none sm:top-[12vh] sm:rounded-xl sm:border"
           aria-describedby={undefined}
         >
           <DialogPrimitive.Title className="sr-only">Busca global</DialogPrimitive.Title>
@@ -132,7 +132,7 @@ export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChan
                     aria-selected={index === active}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => go(entry)}
-                    className={cn('flex cursor-pointer items-center gap-3 rounded-md px-2 py-2', index === active && 'bg-surface-2')}
+                    className={cn('flex cursor-pointer items-center gap-3 rounded-md px-2 py-2', index === active && 'bg-surface-hover')}
                   >
                     <entry.icon className="size-4 shrink-0 text-muted" aria-hidden />
                     <div className="min-w-0">

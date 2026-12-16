@@ -233,7 +233,7 @@ export function CustomerDetailPage() {
                   <DropdownMenuItem onSelect={exportData}>
                     <Download /> Exportar dados (LGPD)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setAnonymizing(true)} className="text-primary-text">
+                  <DropdownMenuItem onSelect={() => setAnonymizing(true)} className="text-danger-text">
                     <ShieldOff /> Anonimizar
                   </DropdownMenuItem>
                 </DropdownMenuContent>

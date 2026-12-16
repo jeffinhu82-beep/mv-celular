@@ -7,7 +7,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof Ch
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        'peer flex size-5 shrink-0 items-center justify-center rounded border border-border-strong bg-surface-2 transition-colors data-[state=checked]:border-primary-solid data-[state=checked]:bg-primary-solid disabled:opacity-50',
+        'peer flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-border-input bg-surface transition-colors hover:border-muted data-[state=checked]:border-primary-solid data-[state=checked]:bg-primary-solid disabled:opacity-50',
         className,
       )}
       {...props}
@@ -36,12 +36,12 @@ export function Switch({ className, ...props }: React.ComponentProps<typeof Swit
   return (
     <SwitchPrimitive.Root
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border bg-surface-3 transition-colors data-[state=checked]:border-primary-solid data-[state=checked]:bg-primary-solid disabled:opacity-50',
+        'group relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border-input bg-surface-2 transition-colors hover:border-muted data-[state=checked]:border-primary-solid data-[state=checked]:bg-primary-solid data-[state=checked]:hover:border-primary-solid-hover data-[state=checked]:hover:bg-primary-solid-hover disabled:opacity-50',
         className,
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="block size-4.5 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[22px]" />
+      <SwitchPrimitive.Thumb className="block size-4.5 translate-x-0.5 rounded-full bg-border-input transition-[translate,background-color] group-hover:bg-muted data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-white data-[state=checked]:shadow-raised data-[state=checked]:group-hover:bg-white" />
     </SwitchPrimitive.Root>
   );
 }
@@ -73,7 +73,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex rounded-md border border-border bg-surface p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex gap-0.5 rounded-lg border border-border bg-surface-3 p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -82,8 +82,8 @@ export function Segmented<T extends string>({
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'rounded px-3 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-            value === option.value ? 'bg-surface-3 text-text' : 'text-muted hover:text-text',
+            'rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary',
+            value === option.value ? 'bg-surface text-primary-text shadow-raised' : 'text-muted hover:bg-surface-hover hover:text-text',
           )}
         >
           {option.label}

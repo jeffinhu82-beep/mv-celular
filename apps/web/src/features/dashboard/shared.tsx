@@ -56,7 +56,7 @@ export function OsCounters({ staleCount, lateCount, staleDays }: { staleCount: n
       <span
         className={cn(
           'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium',
-          lateCount > 0 ? 'border-primary/30 bg-primary/10 text-primary-text' : 'border-border text-muted',
+          lateCount > 0 ? 'border-danger/30 bg-danger/10 text-danger-text' : 'border-border text-muted',
         )}
       >
         <AlarmClock className="size-3.5" aria-hidden />

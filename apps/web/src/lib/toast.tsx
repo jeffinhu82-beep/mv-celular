@@ -53,10 +53,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={item.id}
-              className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-border bg-surface-2 p-3 shadow-lg shadow-black/40"
+              className="animate-rise-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border border-border bg-surface p-3 shadow-popover"
             >
               <Icon
-                className={cn('mt-0.5 size-4 shrink-0', item.tone === 'success' && 'text-success', item.tone === 'error' && 'text-warning', item.tone === 'info' && 'text-info')}
+                className={cn('mt-0.5 size-4 shrink-0', item.tone === 'success' && 'text-success', item.tone === 'error' && 'text-danger-text', item.tone === 'info' && 'text-info')}
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </button>
                 )}
               </div>
-              <button type="button" onClick={() => dismiss(item.id)} className="rounded p-0.5 text-muted hover:text-text" aria-label="Fechar aviso">
+              <button type="button" onClick={() => dismiss(item.id)} className="-m-0.5 rounded-md p-1 text-muted hover:bg-surface-hover hover:text-text" aria-label="Fechar aviso">
                 <X className="size-4" />
               </button>
             </div>

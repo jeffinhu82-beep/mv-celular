@@ -44,14 +44,14 @@ interface ColumnSeed {
 }
 
 export const DEFAULT_COLUMNS: ColumnSeed[] = [
-  { name: 'Recebido', color: '#79AEE0', stageType: 'entry', whatsapp: { trigger: 'manual', template: 'received' } },
-  { name: 'Em análise', color: '#A99AE6', stageType: 'in_progress' },
-  { name: 'Orçamento enviado', color: '#F0A83C', stageType: 'in_progress', requiredFields: ['items'], whatsapp: { trigger: 'on_move', template: 'quoteSent' } },
-  { name: 'Aguardando aprovação', color: '#EC8A4C', stageType: 'in_progress', requiredFields: ['items'] },
-  { name: 'Em conserto', color: '#E93737', stageType: 'in_progress', requiredFields: ['approval'] },
-  { name: 'Aguardando peça', color: '#E27BA8', stageType: 'in_progress' },
-  { name: 'Pronto para retirada', color: '#4CC38A', stageType: 'ready', requiredFields: ['diagnosis'], whatsapp: { trigger: 'on_move', template: 'ready' } },
-  { name: 'Entregue', color: '#2F9D6B', stageType: 'done', whatsapp: { trigger: 'manual', template: 'delivered' } },
+  { name: 'Recebido', color: '#5B7896', stageType: 'entry', whatsapp: { trigger: 'manual', template: 'received' } },
+  { name: 'Em análise', color: '#7B6BD6', stageType: 'in_progress' },
+  { name: 'Orçamento enviado', color: '#B97C0C', stageType: 'in_progress', requiredFields: ['items'], whatsapp: { trigger: 'on_move', template: 'quoteSent' } },
+  { name: 'Aguardando aprovação', color: '#D0632A', stageType: 'in_progress', requiredFields: ['items'] },
+  { name: 'Em conserto', color: '#C42B2B', stageType: 'in_progress', requiredFields: ['approval'] },
+  { name: 'Aguardando peça', color: '#C0508A', stageType: 'in_progress' },
+  { name: 'Pronto para retirada', color: '#178A52', stageType: 'ready', requiredFields: ['diagnosis'], whatsapp: { trigger: 'on_move', template: 'ready' } },
+  { name: 'Entregue', color: '#106A40', stageType: 'done', whatsapp: { trigger: 'manual', template: 'delivered' } },
   { name: 'Não aprovado / Cancelado', color: '#8C8381', stageType: 'cancelled' },
 ];
 

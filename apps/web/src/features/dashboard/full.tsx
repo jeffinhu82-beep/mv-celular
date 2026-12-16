@@ -29,18 +29,29 @@ export function FullDashboard({ data }: { data: DashboardFull }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <SummaryBand data={data} className="md:col-span-2 xl:col-span-3" />
-      <Card className="flex flex-col md:col-span-2">
-        <CardHeader title={data.chart.granularity === 'hour' ? 'Vendas por hora' : 'Vendas por dia'} />
-        <div className="flex flex-1 flex-col px-2 pt-3 pb-2 sm:px-4">
-          <SalesChart points={data.chart.points} granularity={data.chart.granularity} />
-        </div>
-      </Card>
+      <SalesCard data={data} className="md:col-span-2" />
       <MethodsCard data={data} />
       <ServiceOrdersCard data={data} />
       <ReceivablesCard data={data} />
       <LowStockCard data={data} />
       <LatestSalesCard sales={data.latestSales} className="md:col-span-2 xl:col-span-3" />
     </div>
+  );
+}
+
+function SalesCard({ data, className }: { data: DashboardFull; className?: string }) {
+  const { salesCount, salesTotalCents } = data.summary;
+  const hourly = data.chart.granularity === 'hour';
+  return (
+    <Card className={cn('flex flex-col', className)}>
+      <CardHeader
+        title={hourly ? 'Vendas por hora' : 'Vendas por dia'}
+        description={salesCount > 0 ? `${formatMoney(salesTotalCents)} em ${plural(salesCount, 'venda', 'vendas')} · ${periodLabel(data.period)}` : `Nenhuma venda · ${periodLabel(data.period)}`}
+      />
+      <div className="flex flex-1 flex-col px-2 pt-3 pb-2 sm:px-4">
+        <SalesChart points={data.chart.points} granularity={data.chart.granularity} />
+      </div>
+    </Card>
   );
 }
 
@@ -53,7 +64,7 @@ function SummaryBand({ data, className }: { data: DashboardFull; className?: str
       <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-4 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
         <div className="col-span-2 bg-surface p-4 md:col-span-4 xl:col-span-1">
           <p className="text-sm text-muted">Resultado estimado · {periodLabel(data.period)}</p>
-          <p className={cn('num mt-1 text-4xl font-semibold tracking-tight', s.resultCents < 0 && 'text-primary-text')}>{formatMoney(s.resultCents)}</p>
+          <p className={cn('num mt-1 text-4xl font-semibold tracking-tight', s.resultCents < 0 && 'text-danger-text')}>{formatMoney(s.resultCents)}</p>
           <button
             type="button"
             aria-expanded={open}
@@ -129,7 +140,7 @@ function ResultBreakdown({ data }: { data: DashboardFull }) {
         </div>
         <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5 font-medium">
           <dt>Resultado estimado</dt>
-          <dd className={cn('num', s.resultCents < 0 && 'text-primary-text')}>{formatMoney(s.resultCents)}</dd>
+          <dd className={cn('num', s.resultCents < 0 && 'text-danger-text')}>{formatMoney(s.resultCents)}</dd>
         </div>
       </dl>
       <div className="space-y-3">
@@ -236,7 +247,7 @@ function ServiceOrdersCard({ data, className }: { data: DashboardFull; className
             {stages.map((column) => (
               <li key={column.id} className="flex items-center gap-2.5 px-4 py-1.5 text-sm">
                 <StageDot color={column.color} />
-                <span className="min-w-0 flex-1 truncate">{column.name}</span>
+                <span className="min-w-0 flex-1 sm:truncate">{column.name}</span>
                 <span className="num font-medium">{column.count}</span>
               </li>
             ))}
@@ -269,10 +280,10 @@ function ReceivablesCard({ data, className }: { data: DashboardFull; className?:
                 className="flex items-center gap-3 px-4 py-2.5 text-sm"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate">
+                  <p className="sm:truncate">
                     <span className="num font-medium">{item.number}</span> <span className="text-muted">{item.customer?.name ?? 'Consumidor'}</span>
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{[item.kind === 'os' ? item.label : null, formatRelativeDays(item.since)].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-0.5 text-xs text-muted sm:truncate">{[item.kind === 'os' ? item.label : null, formatRelativeDays(item.since)].filter(Boolean).join(' · ')}</p>
                 </div>
                 <span className="num shrink-0 font-medium">{formatMoney(item.balanceCents)}</span>
               </MaybeLink>
@@ -300,9 +311,9 @@ function LowStockCard({ data, className }: { data: DashboardFull; className?: st
         <ul className="divide-y divide-border">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              <span className="min-w-0 flex-1 sm:truncate">{item.name}</span>
               <span className="num shrink-0 text-xs text-muted">
-                <span className={cn('text-sm font-medium', item.stockQty <= 0 ? 'text-primary-text' : 'text-text')}>{item.stockQty <= 0 ? 'Esgotado' : item.stockQty}</span> / mín. {item.minStock}
+                <span className={cn('text-sm font-medium', item.stockQty <= 0 ? 'text-danger-text' : 'text-text')}>{item.stockQty <= 0 ? 'Esgotado' : item.stockQty}</span> / mín. {item.minStock}
               </span>
             </li>
           ))}

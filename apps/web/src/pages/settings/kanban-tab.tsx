@@ -18,7 +18,7 @@ import type { KanbanColumn } from '@/lib/types.ts';
 import { useToast } from '@/lib/toast.tsx';
 import { cn } from '@/lib/utils.ts';
 
-const COLOR_PRESETS = ['#79AEE0', '#A99AE6', '#F0A83C', '#EC8A4C', '#4CC38A', '#2F9D6B', '#E93737', '#E27BA8', '#8C8381'];
+const COLOR_PRESETS = ['#5B7896', '#7B6BD6', '#B97C0C', '#D0632A', '#178A52', '#106A40', '#C42B2B', '#C0508A', '#8C8381'];
 
 const STAGE_HINTS: Record<StageType, string> = {
   entry: 'OS recém-chegadas',
@@ -228,7 +228,7 @@ function ColumnDialog({ column, onOpenChange }: { column: KanbanColumn | null | 
               {form.templateBody.trim() && (
                 <div>
                   <p className="mb-1 text-xs font-medium text-muted">Prévia com dados de exemplo</p>
-                  <p className="rounded-lg bg-[#144d37] px-3 py-2 text-sm whitespace-pre-wrap text-[#e9fbe9]">{preview}</p>
+                  <p className="rounded-lg bg-[#d9fdd3] px-3 py-2 text-sm whitespace-pre-wrap text-[#111b21]">{preview}</p>
                 </div>
               )}
             </div>
@@ -253,7 +253,7 @@ function SortableColumn({ column, onEdit }: { column: KanbanColumn; onEdit(): vo
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn('flex items-center gap-3 border-b border-border bg-surface px-3 py-2.5 last:border-b-0', isDragging && 'relative z-10 shadow-lg ring-1 ring-primary')}
+      className={cn('flex items-center gap-3 border-b border-border bg-surface px-3 py-2.5 last:border-b-0', isDragging && 'relative z-10 shadow-popover ring-1 ring-primary')}
     >
       <button type="button" className="cursor-grab touch-none rounded p-1 text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Reordenar ${column.name}`} {...attributes} {...listeners}>
         <GripVertical className="size-4" />

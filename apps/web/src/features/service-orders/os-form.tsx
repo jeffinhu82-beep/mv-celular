@@ -408,7 +408,7 @@ type CheckState = 'unknown' | 'ok' | 'bad';
 const CHECK_OPTIONS: { value: CheckState; label: string; active: string }[] = [
   { value: 'unknown', label: '—', active: 'bg-surface-3 text-text' },
   { value: 'ok', label: 'OK', active: 'bg-success/20 text-success' },
-  { value: 'bad', label: 'Defeito', active: 'bg-primary/15 text-primary-text' },
+  { value: 'bad', label: 'Defeito', active: 'bg-danger/15 text-danger-text' },
 ];
 
 export function ChecklistEditor({ value, onChange }: { value: Checklist; onChange(value: Checklist): void }) {

@@ -189,7 +189,7 @@ function KanbanColumnView({
     <section
       aria-label={`${column.name}, ${plural(column.count, 'OS', 'OS')}`}
       className={cn(
-        'flex max-h-[calc(100dvh-15rem)] min-h-48 w-[85vw] shrink-0 snap-start flex-col rounded-xl border border-border bg-surface transition-colors sm:w-72',
+        'flex max-h-[calc(100dvh-15rem)] min-h-48 w-[85vw] shrink-0 snap-start flex-col rounded-xl border border-border bg-surface-2 transition-colors sm:w-72',
         highlight && 'border-primary/40 bg-primary/5',
       )}
     >

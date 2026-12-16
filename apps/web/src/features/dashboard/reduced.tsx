@@ -38,7 +38,7 @@ function MySalesCard({ sales }: { sales: DashboardReduced['mySales'] }) {
                 <span className="num w-12 shrink-0 text-muted">{formatTime(sale.completedAt)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="num font-medium">{sale.number}</p>
-                  <p className="truncate text-xs text-muted">{sale.customerName ?? 'Consumidor'}</p>
+                  <p className="text-xs text-muted sm:truncate">{sale.customerName ?? 'Consumidor'}</p>
                 </div>
                 {sale.status !== 'completed' && <SaleStatusBadge status={sale.status} />}
                 <span className="num font-medium">{formatMoney(sale.totalCents)}</span>
@@ -83,7 +83,7 @@ function MyOrdersCard({ orders, className }: { orders: DashboardReduced['myOrder
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  {order.late && <Badge tone="primary">Atrasada</Badge>}
+                  {order.late && <Badge tone="danger">Atrasada</Badge>}
                   {!order.late && order.stale && <Badge tone="warning">Parada</Badge>}
                   {order.dueAt && <span className="num text-xs text-muted">Prazo {formatDate(order.dueAt)}</span>}
                 </div>

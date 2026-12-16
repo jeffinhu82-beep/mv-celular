@@ -259,7 +259,7 @@ export function UsersTab() {
                   {user.id !== me.id && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => setToggling(user)} className={user.active ? 'text-primary-text' : undefined}>
+                      <DropdownMenuItem onSelect={() => setToggling(user)} className={user.active ? 'text-danger-text' : undefined}>
                         <Power /> {user.active ? 'Desativar' : 'Reativar'}
                       </DropdownMenuItem>
                     </>
@@ -289,7 +289,7 @@ export function UsersTab() {
           loading={users.isPending}
           getRowId={(row) => row.id}
           onRowClick={(row) => setEditing(row)}
-          rowClassName={(row) => (row.active ? undefined : 'opacity-60')}
+          rowClassName={(row) => (row.active ? undefined : 'text-muted')}
           empty={<EmptyState icon={Users} title="Nenhum usuário" />}
         />
       </Card>

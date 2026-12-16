@@ -87,10 +87,10 @@ export function OsCardView({
       onClick={() => actions.open(card)}
       {...dragProps}
       className={cn(
-        'group relative flex cursor-pointer touch-manipulation flex-col gap-2 rounded-lg border border-border bg-surface-2 p-3 text-left text-sm shadow-sm transition-[border-color,box-shadow] outline-none select-none',
-        'hover:border-surface-3 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/60',
-        overlay && 'rotate-[1.5deg] cursor-grabbing border-primary/40 shadow-2xl shadow-black/60',
-        closed && 'opacity-80',
+        'group relative flex cursor-pointer touch-manipulation flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-left text-sm shadow-sm shadow-text/5 transition-[border-color,box-shadow] outline-none select-none',
+        'hover:border-border-strong hover:shadow-md hover:shadow-text/8 focus-visible:ring-2 focus-visible:ring-primary/60',
+        overlay && 'rotate-[1.5deg] cursor-grabbing border-primary/40 shadow-xl shadow-text/15',
+        closed && 'text-muted shadow-none',
         className,
       )}
     >

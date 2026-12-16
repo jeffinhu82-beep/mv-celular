@@ -212,7 +212,7 @@ function SalesTab({ params, update }: TabProps) {
         loading={sales.isPending}
         getRowId={(row) => row.id}
         onRowClick={(row) => navigate(`/vendas/${row.id}`)}
-        rowClassName={(row) => (row.status === 'cancelled' ? 'opacity-70' : undefined)}
+        rowClassName={(row) => (row.status === 'cancelled' ? 'text-muted' : undefined)}
         empty={
           <EmptyState
             icon={Receipt}

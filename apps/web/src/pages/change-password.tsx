@@ -3,10 +3,11 @@ import { passwordSchema, type SessionUser } from '@loja/shared';
 import { useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
 import { z } from 'zod';
+import { AuthFrame } from '@/components/layout/auth-frame.tsx';
+import { FullScreenLoader } from '@/components/layout/loader.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Field } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input.tsx';
-import { FullScreenLoader } from '@/components/layout/loader.tsx';
 import { api, ApiError, errorMessage } from '@/lib/api.ts';
 import { useAuth } from '@/lib/auth.tsx';
 import { useToast } from '@/lib/toast.tsx';
@@ -40,27 +41,27 @@ export function ChangePasswordPage() {
   });
 
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <h1 className="text-xl font-semibold">{user.mustChangePassword ? 'Crie sua senha' : 'Trocar senha'}</h1>
-        <p className="mt-1 mb-5 text-sm text-muted">
-          {user.mustChangePassword ? 'Por segurança, troque a senha temporária antes de começar.' : 'A nova senha precisa ter pelo menos 8 caracteres.'}
-        </p>
-        <form onSubmit={submit} className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5" noValidate>
-          {form.formState.errors.root && (
-            <p role="alert" className="text-sm text-warning">
-              {form.formState.errors.root.message}
-            </p>
-          )}
-          <Field label={user.mustChangePassword ? 'Senha temporária' : 'Senha atual'} error={form.formState.errors.currentPassword?.message}>
-            <Input type="password" autoComplete="current-password" autoFocus {...form.register('currentPassword')} />
-          </Field>
-          <Field label="Nova senha" error={form.formState.errors.newPassword?.message}>
-            <Input type="password" autoComplete="new-password" {...form.register('newPassword')} />
-          </Field>
-          <Field label="Repita a nova senha" error={form.formState.errors.confirm?.message}>
-            <Input type="password" autoComplete="new-password" {...form.register('confirm')} />
-          </Field>
+    <AuthFrame nameAs="p">
+      <h1 className="text-lg font-semibold">{user.mustChangePassword ? 'Crie sua senha' : 'Trocar senha'}</h1>
+      <p className="mt-1 mb-5 text-sm text-muted">
+        {user.mustChangePassword ? 'Por segurança, troque a senha temporária antes de começar.' : 'A nova senha precisa ter pelo menos 8 caracteres.'}
+      </p>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {form.formState.errors.root && (
+          <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-text">
+            {form.formState.errors.root.message}
+          </p>
+        )}
+        <Field label={user.mustChangePassword ? 'Senha temporária' : 'Senha atual'} error={form.formState.errors.currentPassword?.message}>
+          <Input type="password" autoComplete="current-password" autoFocus className="h-11" {...form.register('currentPassword')} />
+        </Field>
+        <Field label="Nova senha" error={form.formState.errors.newPassword?.message}>
+          <Input type="password" autoComplete="new-password" className="h-11" {...form.register('newPassword')} />
+        </Field>
+        <Field label="Repita a nova senha" error={form.formState.errors.confirm?.message}>
+          <Input type="password" autoComplete="new-password" className="h-11" {...form.register('confirm')} />
+        </Field>
+        <div className="mt-1 flex flex-col gap-2">
           <Button type="submit" variant="primary" size="lg" loading={form.formState.isSubmitting}>
             Salvar senha
           </Button>
@@ -73,8 +74,8 @@ export function ChangePasswordPage() {
               Voltar
             </Button>
           )}
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </AuthFrame>
   );
 }

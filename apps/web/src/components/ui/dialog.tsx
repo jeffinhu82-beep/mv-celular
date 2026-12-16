@@ -20,11 +20,11 @@ const sizes = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 's
 export function DialogContent({ title, description, size = 'md', footer, className, children, ...props }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-black/70" />
+      <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-scrim" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 flex max-h-[92dvh] w-full flex-col border border-border bg-surface shadow-2xl shadow-black/60 focus:outline-none',
-          'inset-x-0 bottom-0 rounded-t-xl sm:animate-pop-in sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-md',
+          'fixed z-50 flex max-h-[92dvh] w-full flex-col border border-border bg-surface shadow-dialog focus:outline-none',
+          'animate-rise-in inset-x-0 bottom-0 rounded-t-2xl border-b-0 sm:animate-pop-in sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border-b',
           sizes[size],
           className,
         )}
@@ -43,7 +43,7 @@ export function DialogContent({ title, description, size = 'md', footer, classNa
           </DialogPrimitive.Close>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-b-xl">{footer}</div>}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
@@ -115,9 +115,9 @@ export function Sheet({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-black/60" />
+        <DialogPrimitive.Overlay className="animate-fade-in fixed inset-0 z-50 bg-scrim" />
         <DialogPrimitive.Content
-          className={cn('animate-slide-in-right fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-surface shadow-2xl focus:outline-none', width)}
+          className={cn('animate-slide-in-right fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-surface shadow-dialog focus:outline-none', width)}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -132,7 +132,7 @@ export function Sheet({
             </DialogPrimitive.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

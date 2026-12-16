@@ -64,7 +64,7 @@ export function ApprovalProvider({ children }: { children: ReactNode }) {
           <form id="approval-form" onSubmit={submit} className="flex flex-col gap-4">
             {label && <p className="rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-muted">Permissão necessária: {label}</p>}
             {pending?.error && (
-              <p role="alert" className="text-sm text-warning">
+              <p role="alert" className="text-sm text-danger-text">
                 {pending.error}
               </p>
             )}
