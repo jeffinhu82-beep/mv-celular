@@ -124,6 +124,45 @@ describe('produtos e estoque', () => {
     expect(await t.db.auditLog.count({ where: { action: 'stock.adjusted', entityId: productId } })).toBe(1);
   });
 
+  it('importação liga o produto à categoria pelo nome e cria as que faltam', async () => {
+    const response = await admin.post('/api/products/import', {
+      rows: [
+        { name: 'Película vidro Moto G84', priceCents: 3000, categoryName: '  PELICULAS ' },
+        { name: 'Caixa de som BT mini', priceCents: 9000, categoryName: 'Caixas  de som', initialStock: 3 },
+        { name: 'Caixa de som BT grande', priceCents: 19000, categoryName: 'caixas de som' },
+        { name: 'Item importado sem categoria', priceCents: 1000, categoryName: '' },
+      ],
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ created: 4, categoriesCreated: ['Caixas de som'] });
+    const products = await t.db.product.findMany({
+      where: { name: { in: ['Película vidro Moto G84', 'Caixa de som BT mini', 'Caixa de som BT grande', 'Item importado sem categoria'] } },
+      include: { category: true },
+    });
+    const byName = new Map(products.map((product) => [product.name, product]));
+    expect(byName.get('Película vidro Moto G84')!.category!.name).toBe('Películas');
+    expect(byName.get('Caixa de som BT mini')!.category!.name).toBe('Caixas de som');
+    expect(byName.get('Caixa de som BT grande')!.categoryId).toBe(byName.get('Caixa de som BT mini')!.categoryId);
+    expect(byName.get('Item importado sem categoria')!.categoryId).toBeNull();
+    expect(byName.get('Caixa de som BT mini')!.stockQty).toBe(3);
+    expect(await t.db.category.count({ where: { name: { equals: 'caixas de som', mode: 'insensitive' } } })).toBe(1);
+    const log = await t.db.auditLog.findFirstOrThrow({ where: { action: 'product.imported' }, orderBy: { createdAt: 'desc' } });
+    expect(log.after).toMatchObject({ count: 4, categoriesCreated: ['Caixas de som'] });
+  });
+
+  it('importação que falha não deixa categoria nova para trás', async () => {
+    const existing = await t.db.product.findFirstOrThrow({ where: { barcode: { not: null } } });
+    const before = await t.db.category.count();
+    const response = await admin.post('/api/products/import', {
+      rows: [
+        { name: 'Item de categoria nova', priceCents: 1000, categoryName: 'Categoria que não fica' },
+        { name: 'Código de barras repetido', priceCents: 1000, barcode: existing.barcode },
+      ],
+    });
+    expect(response.status).toBe(409);
+    expect(await t.db.category.count()).toBe(before);
+  });
+
   it('caixa não recebe custo nem margem pela API', async () => {
     const list = await cashier.get('/api/products?q=Cabo');
     expect(list.status).toBe(200);

@@ -1,4 +1,4 @@
-import { categorySchema, marginBps, productSchema, stockAdjustSchema, stockEntrySchema } from '@loja/shared';
+import { categoryKey, categorySchema, marginBps, productImportRowSchema, productSchema, stockAdjustSchema, stockEntrySchema } from '@loja/shared';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { audit } from '../lib/audit.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
@@ -259,13 +259,26 @@ export function catalogRoutes(r: Router) {
     if (!Array.isArray(body?.rows) || body.rows.length === 0) throw badRequest('Envie as linhas do CSV.');
     if (body.rows.length > 2000) throw badRequest('Importe no máximo 2.000 linhas por vez.');
     const parsed = body.rows.map((row, index) => {
-      const result = productSchema.safeParse(row);
+      const result = productImportRowSchema.safeParse(row);
       if (!result.success) throw badRequest(`Linha ${index + 2}: ${result.error.issues[0]?.message ?? 'inválida'}`);
       return result.data;
     });
     const skus = parsed.map((row) => row.sku).filter((sku): sku is string => Boolean(sku));
     if (new Set(skus).size !== skus.length) throw conflict('Há SKUs repetidos no arquivo.');
-    const created = await ctx.deps.db.$transaction(async (tx) => {
+    return ctx.deps.db.$transaction(async (tx) => {
+      const existing = await tx.category.findMany({ select: { id: true, name: true } });
+      const categoryIds = new Map(existing.map((category) => [categoryKey(category.name), category.id]));
+      const categoriesCreated: string[] = [];
+      const resolveCategory = async (name: string | null) => {
+        if (!name) return null;
+        const key = categoryKey(name);
+        const known = categoryIds.get(key);
+        if (known) return known;
+        const category = await tx.category.create({ data: { name } });
+        categoryIds.set(key, category.id);
+        categoriesCreated.push(category.name);
+        return category.id;
+      };
       let count = 0;
       for (const input of parsed) {
         const isService = input.type === 'service';
@@ -275,6 +288,7 @@ export function catalogRoutes(r: Router) {
             name: input.name,
             sku: nullIfEmpty(input.sku),
             barcode: isService ? null : nullIfEmpty(input.barcode),
+            categoryId: await resolveCategory(input.categoryName),
             costCents: isService ? 0 : input.costCents,
             priceCents: input.priceCents,
             minStock: isService ? 0 : input.minStock,
@@ -287,9 +301,8 @@ export function catalogRoutes(r: Router) {
         }
         count += 1;
       }
-      await audit(tx, { userId: ctx.user.id, action: 'product.imported', entity: 'Product', after: { count }, ip: ctx.ip });
-      return count;
+      await audit(tx, { userId: ctx.user.id, action: 'product.imported', entity: 'Product', after: { count, categoriesCreated }, ip: ctx.ip });
+      return { created: count, categoriesCreated };
     }, { timeout: 60000 });
-    return { created };
   });
 }

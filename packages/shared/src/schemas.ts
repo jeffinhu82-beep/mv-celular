@@ -10,7 +10,7 @@ import {
   UNLOCK_TYPES,
   WHATSAPP_TRIGGERS,
 } from './constants.ts';
-import { onlyDigits } from './format.ts';
+import { cleanCategoryName, onlyDigits } from './format.ts';
 import { PAYMENT_METHODS } from './money/fees.ts';
 import { PERMISSION_KEYS } from './permissions.ts';
 
@@ -127,6 +127,15 @@ export const productSchema = z.object({
   estimatedMinutes: z.int().min(0).optional().nullable(),
   photoUrl: optionalText,
   initialStock: z.int().min(0).optional(),
+});
+
+export const productImportRowSchema = productSchema.extend({
+  categoryName: z
+    .string()
+    .trim()
+    .max(80, 'Categoria com mais de 80 caracteres')
+    .nullish()
+    .transform((value) => (value ? cleanCategoryName(value) : null)),
 });
 
 export const stockEntrySchema = z.object({

@@ -82,6 +82,7 @@ Escolhas feitas onde a `SPEC.md` é omissa ou ambígua. Regra geral: a opção m
 - Estoque baixo é `estoque < mínimo`.
 - Produto com preço 0 é peça "só OS" e não aparece no PDV.
 - Importação de CSV é tudo ou nada: uma linha inválida cancela o arquivo e a tela mostra os erros por linha.
+- A coluna `categoria` da importação recebe o nome, não o id. A comparação com as categorias existentes ignora maiúsculas, acentos e espaços repetidos (`categoryKey`). Nome que não existe vira categoria nova na mesma transação, com a grafia da primeira linha que o usar. A tela lista antes as categorias que vão ser criadas, para pegar erro de digitação. Se a importação falhar, nenhuma categoria fica.
 - Telefone repetido avisa, mas não bloqueia.
 - Busca global: clientes por nome/telefone/CPF, OS e vendas pelo número; cada resultado respeita as permissões.
 

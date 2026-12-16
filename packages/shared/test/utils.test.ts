@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  categoryKey,
+  cleanCategoryName,
   customerSchema,
   dayKey,
   formatCsvDecimal,
@@ -50,6 +52,13 @@ describe('período em America/Sao_Paulo', () => {
 });
 
 describe('formatos', () => {
+  it('nome de categoria compara sem acento, maiúscula nem espaço sobrando', () => {
+    expect(cleanCategoryName('  Caixas   de som ')).toBe('Caixas de som');
+    expect(categoryKey(' PELÍCULAS ')).toBe(categoryKey('peliculas'));
+    expect(categoryKey('Relógios  e smartwatches')).toBe('relogios e smartwatches');
+    expect(categoryKey('Capas')).not.toBe(categoryKey('Capa'));
+  });
+
   it('moeda com sinal explícito', () => {
     expect(formatMoney(123456)).toBe('R$ 1.234,56');
     expect(formatMoney(-500)).toBe('−R$ 5,00');

@@ -9,6 +9,14 @@ export function formatMoney(cents: number | null | undefined): string {
   return cents < 0 ? `−${formatted}` : formatted;
 }
 
+export function cleanCategoryName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ');
+}
+
+export function categoryKey(name: string): string {
+  return cleanCategoryName(name).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
 export function formatSignedMoney(cents: number): string {
   if (cents > 0) return `+${formatMoney(cents)}`;
   return formatMoney(cents);

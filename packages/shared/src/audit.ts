@@ -97,6 +97,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   id: 'ID',
   number: 'Número',
   name: 'Nome',
+  categoriesCreated: 'Categorias criadas',
   email: 'E-mail',
   login: 'Usuário',
   role: 'Perfil',

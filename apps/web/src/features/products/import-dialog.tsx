@@ -1,18 +1,20 @@
-import { parseMoneyInput } from '@loja/shared';
+import { categoryKey, cleanCategoryName, parseMoneyInput } from '@loja/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileUp } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { Dialog, DialogContent } from '@/components/ui/dialog.tsx';
+import { useCategories } from '@/features/products/product-form.tsx';
 import { api, errorMessage } from '@/lib/api.ts';
 import { downloadText, parseCsv, toCsv } from '@/lib/csv.ts';
 import { useToast } from '@/lib/toast.tsx';
 
-const COLUMNS = ['nome', 'tipo', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial'];
+const COLUMNS = ['nome', 'tipo', 'categoria', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial'];
 
 interface ParsedRow {
   type: 'product' | 'service';
   name: string;
+  categoryName: string | null;
   sku: string | null;
   barcode: string | null;
   costCents: number;
@@ -55,6 +57,8 @@ function parseRows(text: string): { rows: ParsedRow[]; errors: string[] } {
     if (price === null) return errors.push(`Linha ${line}: preço inválido.`);
     const cost = cell('custo') ? readMoney(cell('custo')) : 0;
     if (cost === null) return errors.push(`Linha ${line}: custo inválido.`);
+    const categoryName = cleanCategoryName(cell('categoria'));
+    if (categoryName.length > 80) return errors.push(`Linha ${line}: categoria com mais de 80 caracteres.`);
     const minStock = Number(cell('estoque_minimo') || 0);
     const initialStock = Number(cell('estoque_inicial') || 0);
     if (!Number.isInteger(minStock) || minStock < 0 || !Number.isInteger(initialStock) || initialStock < 0) {
@@ -63,6 +67,7 @@ function parseRows(text: string): { rows: ParsedRow[]; errors: string[] } {
     rows.push({
       type,
       name,
+      categoryName: categoryName || null,
       sku: cell('sku') || null,
       barcode: cell('codigo_barras') || null,
       costCents: cost,
@@ -81,6 +86,19 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
   const [fileName, setFileName] = useState('');
   const [parsed, setParsed] = useState<{ rows: ParsedRow[]; errors: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
+  const categories = useCategories();
+
+  const newCategories = useMemo(() => {
+    if (!parsed?.rows.length || !categories.data) return [];
+    const known = new Set(categories.data.map((category) => categoryKey(category.name)));
+    const fresh = new Map<string, string>();
+    for (const row of parsed.rows) {
+      if (!row.categoryName) continue;
+      const key = categoryKey(row.categoryName);
+      if (!known.has(key) && !fresh.has(key)) fresh.set(key, row.categoryName);
+    }
+    return [...fresh.values()];
+  }, [parsed, categories.data]);
 
   const reset = (value: boolean) => {
     if (!value) {
@@ -94,10 +112,16 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
     if (!parsed?.rows.length) return;
     setSaving(true);
     try {
-      const result = await api.post<{ created: number }>('/api/products/import', { rows: parsed.rows });
+      const result = await api.post<{ created: number; categoriesCreated: string[] }>('/api/products/import', { rows: parsed.rows });
       await queryClient.invalidateQueries({ queryKey: ['products'] });
       await queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
-      toast.success(`${result.created} itens importados`);
+      await queryClient.invalidateQueries({ queryKey: ['categories'] });
+      const createdCategories = result.categoriesCreated.length;
+      toast.success(
+        createdCategories
+          ? `${result.created} itens importados e ${createdCategories} ${createdCategories === 1 ? 'categoria criada' : 'categorias criadas'}`
+          : `${result.created} itens importados`,
+      );
       reset(false);
     } catch (error) {
       toast.error('Importação não concluída', `${errorMessage(error)} Nada foi gravado.`);
@@ -130,8 +154,8 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
               downloadText(
                 'modelo-produtos.csv',
                 toCsv(COLUMNS, [
-                  ['Película 3D iPhone 13', 'produto', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20'],
-                  ['Limpeza interna', 'serviço', '', '', '', '60,00', '', ''],
+                  ['Película 3D iPhone 13', 'produto', 'Películas', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20'],
+                  ['Limpeza interna', 'serviço', '', '', '', '', '60,00', '', ''],
                 ]),
               )
             }
@@ -166,7 +190,17 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
                   {parsed.errors.length > 8 && <p className="mt-1">e mais {parsed.errors.length - 8} problemas.</p>}
                 </div>
               ) : (
-                <p className="text-success">{parsed.rows.length} linhas prontas para importar.</p>
+                <div className="flex flex-col gap-2">
+                  <p className="text-success">{parsed.rows.length} linhas prontas para importar.</p>
+                  {newCategories.length > 0 && (
+                    <div className="rounded-md border border-border p-3">
+                      <p className="font-medium">
+                        {newCategories.length === 1 ? 'Esta categoria ainda não existe e vai ser criada:' : `Estas ${newCategories.length} categorias ainda não existem e vão ser criadas:`}
+                      </p>
+                      <p className="mt-1 text-muted">{newCategories.join(', ')}</p>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}
