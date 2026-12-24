@@ -9,7 +9,7 @@ import { api, errorMessage } from '@/lib/api.ts';
 import { downloadText, parseCsv, toCsv } from '@/lib/csv.ts';
 import { useToast } from '@/lib/toast.tsx';
 
-const COLUMNS = ['nome', 'tipo', 'categoria', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial', 'gtin', 'ncm', 'cest', 'origem', 'csosn'];
+const COLUMNS = ['nome', 'tipo', 'categoria', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial', 'gtin', 'ncm', 'cest', 'origem', 'csosn', 'cfop', 'unidade'];
 
 interface ParsedRow {
   type: 'product' | 'service';
@@ -22,6 +22,8 @@ interface ParsedRow {
   cest: string | null;
   goodsOrigin: number | string | null;
   csosn: string | null;
+  cfop: string | null;
+  unit: string | null;
   costCents: number;
   priceCents: number;
   minStock: number;
@@ -85,6 +87,8 @@ function parseRows(text: string): { rows: ParsedRow[]; errors: string[] } {
       cest: cell('cest') || null,
       goodsOrigin: readOrigin(cell('origem')),
       csosn: cell('csosn') || null,
+      cfop: cell('cfop') || null,
+      unit: cell('unidade').toUpperCase() || null,
       costCents: cost,
       priceCents: price,
       minStock,
@@ -169,8 +173,8 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
               downloadText(
                 'modelo-produtos.csv',
                 toCsv(COLUMNS, [
-                  ['Película 3D iPhone 13', 'produto', 'Películas', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20', '', '', '', '', ''],
-                  ['Limpeza interna', 'serviço', '', '', '', '', '60,00', '', '', '', '', '', '', ''],
+                  ['Película 3D iPhone 13', 'produto', 'Películas', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20', '', '', '', '', '', '', 'UN'],
+                  ['Limpeza interna', 'serviço', '', '', '', '', '60,00', '', '', '', '', '', '', '', '', ''],
                 ]),
               )
             }

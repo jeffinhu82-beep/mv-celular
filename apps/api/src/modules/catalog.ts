@@ -31,18 +31,21 @@ function productWhere(query: Record<string, string | undefined>): Prisma.Product
       { name: { contains: term, mode: 'insensitive' } },
       { sku: { equals: term, mode: 'insensitive' } },
       { barcode: term },
+      ...(/^\d{1,9}$/.test(term) ? [{ code: Number(term) }] : []),
     ];
   }
   return where;
 }
 
-function fiscalFields(input: ProductData) {
-  if (input.type === 'service') return { gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null };
-  return { gtin: input.gtin, ncm: input.ncm, cest: input.cest, goodsOrigin: input.goodsOrigin, csosn: input.csosn };
+const FISCAL_KEYS = ['gtin', 'ncm', 'cest', 'goodsOrigin', 'csosn', 'cfop', 'unit', 'ippt', 'icmsCst', 'icmsRateBps', 'ibsCbsCst', 'ibsCbsClass', 'ibsStateRateBps', 'ibsCityRateBps'] as const;
+type FiscalKey = (typeof FISCAL_KEYS)[number];
+
+function fiscalFields(input: ProductData): Pick<ProductData, FiscalKey> {
+  return Object.fromEntries(FISCAL_KEYS.map((key) => [key, input.type === 'service' ? null : input[key]])) as Pick<ProductData, FiscalKey>;
 }
 
-function fiscalSnapshot(product: Pick<ProductRow, 'gtin' | 'ncm' | 'cest' | 'goodsOrigin' | 'csosn'>) {
-  return { gtin: product.gtin, ncm: product.ncm, cest: product.cest, goodsOrigin: product.goodsOrigin, csosn: product.csosn };
+function fiscalSnapshot(product: Pick<ProductRow, FiscalKey>) {
+  return Object.fromEntries(FISCAL_KEYS.map((key) => [key, product[key]]));
 }
 
 function nullIfEmpty(value: string | null | undefined) {

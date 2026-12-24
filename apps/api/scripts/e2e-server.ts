@@ -3,6 +3,7 @@ import { createPrisma } from '../src/db.ts';
 import { seedBase } from '../src/seed/base.ts';
 import { seedCatalog } from '../src/seed/catalog.ts';
 import { resetDatabase } from '../src/seed/reset.ts';
+import { linkFakeMotor } from './e2e-fiscal.ts';
 
 const url = process.env.E2E_DATABASE_URL;
 if (!url) throw new Error('E2E_DATABASE_URL não configurada');
@@ -18,6 +19,7 @@ try {
   await resetDatabase(db);
   const base = await seedBase(db);
   await seedCatalog(db, base.users.get('admin')!);
+  if (process.env.E2E_FAKE_MOTOR === '1') await linkFakeMotor(db, 'loja12345');
 } finally {
   await db.$disconnect();
 }

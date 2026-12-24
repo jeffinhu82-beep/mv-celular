@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/misc.tsx';
 import { DefaultsTab } from './defaults-tab.tsx';
 import { FeesTab } from './fees-tab.tsx';
+import { FiscalTab } from './fiscal-tab.tsx';
 import { KanbanTab } from './kanban-tab.tsx';
 import { PrintTab } from './print-tab.tsx';
 import { StoreTab } from './store-tab.tsx';
@@ -11,6 +12,7 @@ const TABS = [
   { value: 'taxas', label: 'Taxas', render: () => <FeesTab /> },
   { value: 'kanban', label: 'Kanban e mensagens', render: () => <KanbanTab /> },
   { value: 'impressao', label: 'Impressão', render: () => <PrintTab /> },
+  { value: 'fiscal', label: 'Fiscal', render: () => <FiscalTab /> },
   { value: 'padroes', label: 'Padrões', render: () => <DefaultsTab /> },
 ] as const;
 

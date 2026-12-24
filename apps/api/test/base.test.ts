@@ -228,6 +228,8 @@ describe('produtos e estoque', () => {
       priceCents: 4990,
       gtin: '789 1234 567895',
       ncm: '3926.90.90',
+      cfop: '5102',
+      unit: 'UN',
       cest: '21.053.00',
       goodsOrigin: 0,
       csosn: '102',
@@ -235,11 +237,11 @@ describe('produtos e estoque', () => {
     expect(created.status).toBe(200);
     const id = created.body.id as string;
     const saved = (await admin.get(`/api/products/${id}`)).body;
-    expect(saved).toMatchObject({ gtin: '7891234567895', ncm: '39269090', cest: '2105300', goodsOrigin: 0, csosn: '102' });
+    expect(saved).toMatchObject({ gtin: '7891234567895', ncm: '39269090', cest: '2105300', goodsOrigin: 0, csosn: '102', cfop: '5102', unit: 'UN' });
 
-    const cleared = await admin.put(`/api/products/${id}`, { type: 'product', name: 'Capa fiscal', priceCents: 4990, gtin: '', ncm: '', cest: null, csosn: '' });
+    const cleared = await admin.put(`/api/products/${id}`, { type: 'product', name: 'Capa fiscal', priceCents: 4990, gtin: '', ncm: '', cest: null, csosn: '', cfop: '', unit: '' });
     expect(cleared.status).toBe(200);
-    expect(await t.db.product.findUniqueOrThrow({ where: { id } })).toMatchObject({ gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null });
+    expect(await t.db.product.findUniqueOrThrow({ where: { id } })).toMatchObject({ gtin: null, ncm: null, cest: null, goodsOrigin: null, csosn: null, cfop: null, unit: null });
 
     const plain = await admin.post('/api/products', { type: 'product', name: 'Capa sem nota', priceCents: 2990 });
     expect(plain.status).toBe(200);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidCpf, isValidCnpj, normalizePhoneBR } from './br.ts';
+import { DAV_FILE_FILTERS, PAF_PRODUCTION_INDICATORS, PAF_RATE_MAX_BPS, PAF_STOCK_SCOPES } from './paf.ts';
 import {
   APPROVAL_CHANNELS,
   OS_ITEM_KINDS,
@@ -10,7 +11,7 @@ import {
   UNLOCK_TYPES,
   WHATSAPP_TRIGGERS,
 } from './constants.ts';
-import { CSOSN_CODES, isValidGtin } from './fiscal.ts';
+import { CSOSN_CODES, FISCAL_ENVIRONMENTS, FISCAL_REGIMES, FISCAL_STATE_REGISTRATION_INDICATORS, isValidGtin } from './fiscal.ts';
 import { cleanCategoryName, onlyDigits } from './format.ts';
 import { PAYMENT_METHODS } from './money/fees.ts';
 import { PERMISSION_KEYS } from './permissions.ts';
@@ -34,6 +35,13 @@ const optionalCode = z
   .transform((value) => (value ? value.replace(/[\s.-]/g, '') : null));
 const fiscalDigits = (label: string, length: number) =>
   optionalCode.refine((value) => value === null || (value.length === length && /^\d+$/.test(value)), `${label} tem ${length} dígitos`);
+const pafRate = (label: string) =>
+  z
+    .int(`${label} precisa ser um número`)
+    .min(0, `${label} não pode ser negativa`)
+    .max(PAF_RATE_MAX_BPS, `${label} vai até 99,99%`)
+    .nullish()
+    .transform((value) => value ?? null);
 const uuid = z.uuid('Identificador inválido');
 const optionalUuid = z
   .union([z.uuid(), z.literal(''), z.null()])
@@ -138,6 +146,18 @@ export const productSchema = z.object({
     .optional()
     .transform((value) => value ?? null),
   csosn: optionalCode.refine((value) => value === null || CSOSN_CODES.includes(value), 'CSOSN inválido'),
+  cfop: fiscalDigits('O CFOP', 4),
+  unit: optionalCode.refine((value) => value === null || /^[A-Z0-9]{1,6}$/.test(value), 'Unidade com até 6 letras ou números, como UN ou PC'),
+  ippt: z
+    .enum(PAF_PRODUCTION_INDICATORS, 'Escolha produção própria ou de terceiros')
+    .nullish()
+    .transform((value) => value ?? null),
+  icmsCst: fiscalDigits('O CST do ICMS', 2),
+  icmsRateBps: pafRate('A alíquota do ICMS'),
+  ibsCbsCst: fiscalDigits('O CST do IBS/CBS', 3),
+  ibsCbsClass: fiscalDigits('A classificação tributária', 6),
+  ibsStateRateBps: pafRate('A alíquota do IBS estadual'),
+  ibsCityRateBps: pafRate('A alíquota do IBS municipal'),
   categoryId: optionalUuid,
   costCents: cents.default(0),
   priceCents: cents,
@@ -272,6 +292,9 @@ export const saleCreateSchema = z.object({
   allowPending: z.boolean().default(false),
   quoteId: optionalUuid,
   approval: approvalSchema,
+  requestId: optionalUuid,
+  consumerCpf: optionalCode.refine((value) => value === null || isValidCpf(value), 'CPF inválido'),
+  fiscalRecipient: z.lazy(() => fiscalRecipientSchema).optional(),
 });
 
 export const quoteCreateSchema = z.object({
@@ -286,6 +309,7 @@ export const quoteCreateSchema = z.object({
 export const saleCancelSchema = z.object({
   reason: requiredText('Motivo', 300),
   approval: approvalSchema,
+  acceptFiscalDivergence: z.boolean().optional(),
 });
 
 export const receivePaymentsSchema = z.object({
@@ -339,6 +363,7 @@ export const serviceOrderMoveSchema = z.object({
   columnId: uuid,
   position: z.int().min(0).optional(),
   afterId: z.uuid().nullable().optional(),
+  reason: z.string().trim().max(300).optional(),
 });
 
 export const serviceOrderApprovalSchema = z.object({
@@ -388,3 +413,131 @@ export type ServiceOrderItemInput = z.input<typeof serviceOrderItemInputSchema>;
 export type KanbanColumnInput = z.input<typeof kanbanColumnSchema>;
 export type FeeSettingsInput = z.input<typeof feeSettingsSchema>;
 export type CashMovementInput = z.input<typeof cashMovementSchema>;
+
+const fiscalText = (label: string, max: number) =>
+  requiredText(label, max).refine((value) => /^[\x20-\x7e\u00a0-\u00ff]+$/.test(value) && !/[<>&"']/.test(value), `${label}: use só letras, números e pontuação simples`);
+const optionalFiscalText = (label: string, max: number) =>
+  optionalText.refine((value) => value === null || (value.length <= max && /^[\x20-\x7e\u00a0-\u00ff]+$/.test(value) && !/[<>&"']/.test(value)), `${label}: até ${max} caracteres simples`);
+
+export const fiscalSettingsSchema = z.object({
+  environment: z.enum(FISCAL_ENVIRONMENTS),
+  cnpj: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => isValidCnpj(value), 'CNPJ inválido'),
+  razaoSocial: fiscalText('Razão social', 60),
+  nomeFantasia: optionalFiscalText('Nome fantasia', 60),
+  inscricaoEstadual: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => /^\d{2,14}$/.test(value), 'Inscrição estadual tem de 2 a 14 dígitos'),
+  regime: z.enum(FISCAL_REGIMES),
+  logradouro: fiscalText('Logradouro', 60),
+  numero: fiscalText('Número', 60),
+  complemento: optionalFiscalText('Complemento', 60),
+  bairro: fiscalText('Bairro', 60),
+  codigoMunicipio: z.string().regex(/^\d{7}$/, 'Código do município (IBGE) tem 7 dígitos'),
+  municipio: fiscalText('Município', 60),
+  uf: z.string().regex(/^[A-Z]{2}$/, 'UF com 2 letras maiúsculas'),
+  cep: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => /^\d{8}$/.test(value), 'CEP tem 8 dígitos'),
+  telefone: optionalCode.refine((value) => value === null || /^\d{6,14}$/.test(value), 'Telefone só com números, de 6 a 14 dígitos'),
+  nfceSeries: z.int('Série inválida').min(0, 'Série inválida').max(889, 'Série inválida'),
+  nfeSeries: z.int('Série inválida').min(0, 'Série inválida').max(889, 'Série inválida').nullable().optional().transform((value) => value ?? null),
+  pisCofinsCst: z.string().regex(/^\d{2}$/, 'CST de PIS/COFINS tem 2 dígitos'),
+});
+export type FiscalSettingsInput = z.infer<typeof fiscalSettingsSchema>;
+
+export const fiscalToggleSchema = z.object({ enabled: z.boolean() });
+
+const requiredDigits = (label: string, pattern: RegExp, message: string) =>
+  z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => pattern.test(value), `${label}: ${message}`);
+
+export const fiscalAddressSchema = z.object({
+  logradouro: fiscalText('Logradouro', 60),
+  numero: fiscalText('Número', 60),
+  complemento: optionalFiscalText('Complemento', 60),
+  bairro: fiscalText('Bairro', 60),
+  codigoMunicipio: z.string().regex(/^\d{7}$/, 'Código do município (IBGE) tem 7 dígitos'),
+  municipio: fiscalText('Município', 60),
+  uf: z.string().regex(/^[A-Z]{2}$/, 'UF com 2 letras maiúsculas'),
+  cep: requiredDigits('CEP', /^\d{8}$/, 'tem 8 dígitos'),
+});
+
+export const fiscalRecipientSchema = z
+  .object({
+    document: z
+      .string()
+      .transform((value) => value.toUpperCase().replace(/[^0-9A-Z]/g, ''))
+      .refine((value) => isValidCpf(value) || isValidCnpj(value), 'CPF ou CNPJ inválido'),
+    name: fiscalText('Nome ou razão social', 60),
+    stateRegistrationIndicator: z.enum(FISCAL_STATE_REGISTRATION_INDICATORS),
+    stateRegistration: optionalCode.refine((value) => value === null || /^\d{2,14}$/.test(value), 'Inscrição estadual tem de 2 a 14 dígitos'),
+    email: optionalText.refine((value) => value === null || (value.length <= 60 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)), 'E-mail inválido'),
+    finalConsumer: z.boolean().default(true),
+    address: fiscalAddressSchema,
+  })
+  .superRefine((value, ctx) => {
+    if (value.stateRegistrationIndicator === 'contribuinte' && !value.stateRegistration) {
+      ctx.addIssue({ code: 'custom', path: ['stateRegistration'], message: 'Informe a inscrição estadual do contribuinte' });
+    }
+    if (value.stateRegistrationIndicator !== 'contribuinte' && value.stateRegistration) {
+      ctx.addIssue({ code: 'custom', path: ['stateRegistration'], message: 'Inscrição estadual só para contribuinte' });
+    }
+    if (value.stateRegistrationIndicator === 'nao_contribuinte' && !value.finalConsumer) {
+      ctx.addIssue({ code: 'custom', path: ['finalConsumer'], message: 'Não contribuinte é sempre consumidor final' });
+    }
+  });
+export type FiscalRecipientInput = z.input<typeof fiscalRecipientSchema>;
+
+export const fiscalJustificationSchema = z.object({
+  justification: z.string().trim().min(15, 'Escreva o motivo com pelo menos 15 caracteres').max(255, 'Até 255 caracteres'),
+});
+
+export const fiscalCorrectionLetterSchema = z.object({
+  text: z.string().trim().min(15, 'Escreva a correção com pelo menos 15 caracteres').max(1000, 'Até 1000 caracteres'),
+});
+
+const menuFiscalDay = z
+  .union([z.literal(''), z.null(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a data no formato AAAA-MM-DD').refine((value) => !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) && new Date(`${value}T12:00:00Z`).toISOString().startsWith(value), 'Data inválida')])
+  .optional()
+  .transform((value) => value || null);
+
+const menuFiscalPeriod = { from: menuFiscalDay, to: menuFiscalDay };
+const periodInOrder = (value: { from: string | null; to: string | null }) => !value.from || !value.to || value.from <= value.to;
+
+export const menuFiscalRecordsSchema = z
+  .object({
+    ...menuFiscalPeriod,
+    stockScope: z.enum(PAF_STOCK_SCOPES, 'Escolha estoque total ou parcial'),
+    stockQuery: z
+      .string()
+      .trim()
+      .max(100, 'Até 100 caracteres')
+      .nullish()
+      .transform((value) => value || null),
+  })
+  .refine(periodInOrder, { message: 'A data final vem depois da inicial', path: ['to'] })
+  .refine((value) => value.stockScope === 'total' || value.stockQuery !== null, { message: 'Informe o código ou a descrição da mercadoria', path: ['stockQuery'] });
+
+export const menuFiscalExportSchema = z
+  .object({
+    ...menuFiscalPeriod,
+    model: z.enum(['55', '65'], 'Escolha NFC-e (65) ou NF-e (55)').transform(Number),
+  })
+  .refine(periodInOrder, { message: 'A data final vem depois da inicial', path: ['to'] });
+
+export const menuFiscalDavSchema = z
+  .object({
+    ...menuFiscalPeriod,
+    status: z.enum(DAV_FILE_FILTERS, 'Escolha a situação dos DAV').default('all'),
+  })
+  .refine(periodInOrder, { message: 'A data final vem depois da inicial', path: ['to'] });
+
+export type MenuFiscalDavInput = z.input<typeof menuFiscalDavSchema>;
+export type MenuFiscalRecordsInput = z.input<typeof menuFiscalRecordsSchema>;
