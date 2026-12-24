@@ -11,7 +11,6 @@ export const PERMISSIONS = [
   { key: 'sale.allow_pending', group: 'Vendas', label: 'Entregar OS ou vender com saldo pendente' },
   { key: 'sale.cancel', group: 'Vendas', label: 'Cancelar venda' },
   { key: 'sale.view_all', group: 'Vendas', label: 'Ver histórico de todas as vendas (senão, só as próprias)' },
-  { key: 'fiscal.manage', group: 'Vendas', label: 'Cancelar, corrigir e inutilizar notas fiscais' },
   { key: 'os.edit', group: 'Ordens de serviço', label: 'Criar e editar OS' },
   { key: 'os.view_all', group: 'Ordens de serviço', label: 'Ver todas as OS (senão, só as atribuídas e sem técnico)' },
   { key: 'os.move', group: 'Ordens de serviço', label: 'Mover OS no Kanban' },

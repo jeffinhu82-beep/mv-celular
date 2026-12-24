@@ -1,5 +1,4 @@
 import {
-  DAV_DISCLAIMER,
   DEFAULT_TEMPLATES,
   formatCpf,
   formatDate,
@@ -65,7 +64,6 @@ export function OsDocument({ os, kind, settings, size }: { os: ServiceOrderDetai
   const notes = typeof os.checklist.observacoes === 'string' ? os.checklist.observacoes : '';
   const terms = kind === 'entry' ? settings?.entryTerms : kind === 'delivery' ? settings?.warrantyTerms : null;
   const showItems = kind !== 'entry' && os.items.length > 0;
-  const davPrint = kind === 'quote' && Boolean(os.dav);
 
   return (
     <div className={cn('font-sans text-black', narrow ? 'text-[11px] leading-snug' : 'text-[13px] leading-normal', PRINT_WIDTHS[size])}>
@@ -78,15 +76,12 @@ export function OsDocument({ os, kind, settings, size }: { os: ServiceOrderDetai
           {settings?.whatsapp && <p>WhatsApp {formatPhoneBR(settings.whatsapp)}</p>}
         </div>
         <div className={cn(narrow ? 'mt-2' : 'text-right')}>
-          <p className="font-bold">{davPrint ? os.dav!.title : TITLES[kind]}</p>
+          <p className="font-bold">{TITLES[kind]}</p>
           <p className="text-[1.1em] font-bold">{os.number}</p>
-          {davPrint && <p className="num font-bold">DAV nº {os.dav!.number}</p>}
           <p>{kind === 'delivery' ? formatDateTime(os.deliveredAt ?? os.closedAt) : kind === 'entry' ? formatDateTime(os.createdAt) : formatDateTime(new Date().toISOString())}</p>
           {kind === 'entry' && <p>Via do cliente</p>}
         </div>
       </div>
-
-      {davPrint && <p className="border-b border-dashed border-black py-2 text-center font-bold">{DAV_DISCLAIMER}</p>}
 
       <Block>
         <p>Cliente: {os.customer.name}</p>
@@ -164,7 +159,7 @@ export function OsDocument({ os, kind, settings, size }: { os: ServiceOrderDetai
             </>
           )}
           <Row label="TOTAL" value={formatMoney(os.totalCents)} strong />
-          {kind === 'quote' && !davPrint && os.depositCents > 0 && <Row label="Sinal pago" value={formatMoney(os.depositCents)} />}
+          {kind === 'quote' && os.depositCents > 0 && <Row label="Sinal pago" value={formatMoney(os.depositCents)} />}
           {kind === 'quote' && os.approvalStatus && (
             <p className="mt-1">
               {os.approvalStatus === 'approved' ? 'Aprovado' : 'Recusado'} por {os.approvalBy} em {formatDateTime(os.approvalAt)} ({channelLabel(os.approvalChannel)})

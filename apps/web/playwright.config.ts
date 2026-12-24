@@ -23,7 +23,7 @@ export default defineConfig({
     {
       command: 'pnpm --filter @loja/api e2e:server',
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { E2E_API_PORT: String(API_PORT), E2E_FAKE_MOTOR: process.env.E2E_FAKE_MOTOR ?? '1' },
+      env: { E2E_API_PORT: String(API_PORT) },
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: 'ignore',

@@ -1,6 +1,6 @@
 import type { FeeRule } from '@loja/shared';
 import { buildApp } from '../src/app.ts';
-import { loadConfig, type AppConfig, type PafPlatformConfig } from '../src/config.ts';
+import { loadConfig, type AppConfig } from '../src/config.ts';
 import { createPrisma, type Db } from '../src/db.ts';
 import { FixedClock } from '../src/lib/clock.ts';
 import { seedBase } from '../src/seed/base.ts';
@@ -10,26 +10,6 @@ import { resetDatabase } from '../src/seed/reset.ts';
 export { resetDatabase };
 
 export const PASSWORD = 'loja12345';
-
-export const STORE_HEADERS: Record<string, string> = {};
-
-export const TEST_PAF: PafPlatformConfig = {
-  name: 'ERP ENSAIO SIMULADOR',
-  version: '0.0.1-sim',
-  versionDate: '2026-12-20',
-  developer: {
-    cnpj: '99887766000105',
-    name: 'DESENVOLVEDORA FICTICIA DE TESTE LTDA',
-    stateRegistration: null,
-    cityRegistration: null,
-    address: 'Rua Ficticia, 100, Florianopolis/SC',
-    phone: '4830000000',
-    technician: 'Responsavel Ficticio',
-  },
-  databaseArchitecture: 'nuvem',
-  systemArchitecture: 'nuvem',
-  cloudProvider: 'PROVEDOR FICTICIO',
-};
 
 export const TEST_FEES: Partial<Record<string, number>> = {
   'pix:1': 99,
@@ -45,6 +25,7 @@ export function testDb(): Db {
   if (!shared) shared = createPrisma(process.env.TEST_DATABASE_URL!);
   return shared;
 }
+
 
 export async function setTestFees(db: Db, overrides: Partial<Record<string, Partial<FeeRule>>> = {}) {
   const rules = await db.feeRule.findMany();
@@ -117,8 +98,7 @@ export async function setupTestApp(options: { now?: string; fees?: boolean; conf
     return client(header.split(';')[0]!);
   };
 
-  const storeDeps = async () => deps;
-  return { app, deps, db, clock, routes, base, catalog, login, anonymous: client(''), storeDeps };
+  return { app, deps, db, clock, routes, base, catalog, login, anonymous: client('') };
 }
 
 export type TestApp = Awaited<ReturnType<typeof setupTestApp>>;

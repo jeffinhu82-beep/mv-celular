@@ -7,7 +7,6 @@ import type { Router } from '../http/router.ts';
 import { applyStockChange, reservedInOpenOrders } from '../services/stock.ts';
 
 type ProductRow = Prisma.ProductGetPayload<{ include: { category: true } }>;
-type ProductData = ReturnType<typeof productSchema.parse>;
 
 function presentProduct(product: ProductRow, reserved = 0) {
   return {
@@ -31,21 +30,9 @@ function productWhere(query: Record<string, string | undefined>): Prisma.Product
       { name: { contains: term, mode: 'insensitive' } },
       { sku: { equals: term, mode: 'insensitive' } },
       { barcode: term },
-      ...(/^\d{1,9}$/.test(term) ? [{ code: Number(term) }] : []),
     ];
   }
   return where;
-}
-
-const FISCAL_KEYS = ['gtin', 'ncm', 'cest', 'goodsOrigin', 'csosn', 'cfop', 'unit', 'ippt', 'icmsCst', 'icmsRateBps', 'ibsCbsCst', 'ibsCbsClass', 'ibsStateRateBps', 'ibsCityRateBps'] as const;
-type FiscalKey = (typeof FISCAL_KEYS)[number];
-
-function fiscalFields(input: ProductData): Pick<ProductData, FiscalKey> {
-  return Object.fromEntries(FISCAL_KEYS.map((key) => [key, input.type === 'service' ? null : input[key]])) as Pick<ProductData, FiscalKey>;
-}
-
-function fiscalSnapshot(product: Pick<ProductRow, FiscalKey>) {
-  return Object.fromEntries(FISCAL_KEYS.map((key) => [key, product[key]]));
 }
 
 function nullIfEmpty(value: string | null | undefined) {
@@ -124,7 +111,6 @@ export function catalogRoutes(r: Router) {
           name: input.name,
           sku: nullIfEmpty(input.sku),
           barcode: isService ? null : nullIfEmpty(input.barcode),
-          ...fiscalFields(input),
           categoryId: input.categoryId,
           costCents: isService ? 0 : input.costCents,
           priceCents: input.priceCents,
@@ -166,7 +152,6 @@ export function catalogRoutes(r: Router) {
           name: input.name,
           sku: nullIfEmpty(input.sku),
           barcode: isService ? null : nullIfEmpty(input.barcode),
-          ...fiscalFields(input),
           categoryId: input.categoryId,
           costCents: isService ? 0 : ctx.can('product.cost.view') ? input.costCents : before.costCents,
           priceCents: input.priceCents,
@@ -184,8 +169,8 @@ export function catalogRoutes(r: Router) {
         action: priceChanged ? 'product.price_changed' : 'product.updated',
         entity: 'Product',
         entityId: id,
-        before: { name: before.name, priceCents: before.priceCents, costCents: before.costCents, active: before.active, ...fiscalSnapshot(before) },
-        after: { name: updated.name, priceCents: updated.priceCents, costCents: updated.costCents, active: updated.active, ...fiscalSnapshot(updated) },
+        before: { name: before.name, priceCents: before.priceCents, costCents: before.costCents, active: before.active },
+        after: { name: updated.name, priceCents: updated.priceCents, costCents: updated.costCents, active: updated.active },
         ip: ctx.ip,
       });
       return updated;
@@ -303,7 +288,6 @@ export function catalogRoutes(r: Router) {
             name: input.name,
             sku: nullIfEmpty(input.sku),
             barcode: isService ? null : nullIfEmpty(input.barcode),
-            ...fiscalFields(input),
             categoryId: await resolveCategory(input.categoryName),
             costCents: isService ? 0 : input.costCents,
             priceCents: input.priceCents,

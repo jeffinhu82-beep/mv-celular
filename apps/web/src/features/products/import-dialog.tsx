@@ -9,7 +9,7 @@ import { api, errorMessage } from '@/lib/api.ts';
 import { downloadText, parseCsv, toCsv } from '@/lib/csv.ts';
 import { useToast } from '@/lib/toast.tsx';
 
-const COLUMNS = ['nome', 'tipo', 'categoria', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial', 'gtin', 'ncm', 'cest', 'origem', 'csosn', 'cfop', 'unidade'];
+const COLUMNS = ['nome', 'tipo', 'categoria', 'sku', 'codigo_barras', 'custo', 'preco', 'estoque_minimo', 'estoque_inicial'];
 
 interface ParsedRow {
   type: 'product' | 'service';
@@ -17,13 +17,6 @@ interface ParsedRow {
   categoryName: string | null;
   sku: string | null;
   barcode: string | null;
-  gtin: string | null;
-  ncm: string | null;
-  cest: string | null;
-  goodsOrigin: number | string | null;
-  csosn: string | null;
-  cfop: string | null;
-  unit: string | null;
   costCents: number;
   priceCents: number;
   minStock: number;
@@ -44,11 +37,6 @@ function readMoney(value: string): number | null {
   if (!/\d/.test(value)) return null;
   const cents = parseMoneyInput(value);
   return cents < 0 ? null : cents;
-}
-
-function readOrigin(value: string): number | string | null {
-  if (value === '') return null;
-  return /^\d+$/.test(value) ? Number(value) : value;
 }
 
 function parseRows(text: string): { rows: ParsedRow[]; errors: string[] } {
@@ -82,13 +70,6 @@ function parseRows(text: string): { rows: ParsedRow[]; errors: string[] } {
       categoryName: categoryName || null,
       sku: cell('sku') || null,
       barcode: cell('codigo_barras') || null,
-      gtin: cell('gtin') || null,
-      ncm: cell('ncm') || null,
-      cest: cell('cest') || null,
-      goodsOrigin: readOrigin(cell('origem')),
-      csosn: cell('csosn') || null,
-      cfop: cell('cfop') || null,
-      unit: cell('unidade').toUpperCase() || null,
       costCents: cost,
       priceCents: price,
       minStock,
@@ -173,8 +154,8 @@ export function ImportProductsDialog({ open, onOpenChange }: { open: boolean; on
               downloadText(
                 'modelo-produtos.csv',
                 toCsv(COLUMNS, [
-                  ['Película 3D iPhone 13', 'produto', 'Películas', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20', '', '', '', '', '', '', 'UN'],
-                  ['Limpeza interna', 'serviço', '', '', '', '', '60,00', '', '', '', '', '', '', '', '', ''],
+                  ['Película 3D iPhone 13', 'produto', 'Películas', 'PEL-IP13-B', '7891234567890', '8,00', '39,90', '5', '20'],
+                  ['Limpeza interna', 'serviço', '', '', '', '', '60,00', '', ''],
                 ]),
               )
             }

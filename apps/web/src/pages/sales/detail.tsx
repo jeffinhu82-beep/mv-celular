@@ -1,4 +1,4 @@
-import { DAV_STATUS_LABELS, formatBps, formatDate, formatDateTime, formatMoney, SALE_ORIGIN_LABELS } from '@loja/shared';
+import { formatBps, formatDateTime, formatMoney, SALE_ORIGIN_LABELS } from '@loja/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Ban, HandCoins, MessageCircle, Printer, RefreshCw } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -6,14 +6,12 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useStoreSettings } from '@/components/layout/app-shell.tsx';
 import { SectionLoader } from '@/components/layout/loader.tsx';
 import { Button } from '@/components/ui/button.tsx';
-import { CheckboxField } from '@/components/ui/controls.tsx';
 import { ConfirmDialog } from '@/components/ui/dialog.tsx';
 import { Field } from '@/components/ui/field.tsx';
 import { Textarea } from '@/components/ui/input.tsx';
 import { Badge, Card, CardHeader, EmptyState } from '@/components/ui/misc.tsx';
 import { invalidateMoney, useCashStatus } from '@/features/cash/queries.ts';
 import { PaymentDialog, type PaymentSubmit } from '@/features/sales/payment-dialog.tsx';
-import { FiscalPanel } from '@/features/sales/fiscal.tsx';
 import { ReceiptDialog, useSale } from '@/features/sales/receipt.tsx';
 import { methodLabel, SALE_LOG_LABELS, saleCode, SaleStatusBadge, saleWhatsappLink } from '@/features/sales/shared.tsx';
 import { api, ApiError, errorMessage } from '@/lib/api.ts';
@@ -80,8 +78,6 @@ function SaleView({ sale }: { sale: SaleDetail }) {
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const [fiscalRefusal, setFiscalRefusal] = useState<string | null>(null);
-  const [acceptDivergence, setAcceptDivergence] = useState(false);
 
   const quote = sale.status === 'quote';
   const expired = quote && Boolean(sale.quoteValidUntil && new Date(sale.quoteValidUntil) < new Date());
@@ -111,18 +107,14 @@ function SaleView({ sale }: { sale: SaleDetail }) {
       return;
     }
     try {
-      await api.post(`/api/sales/${sale.id}/cancel`, { reason: reason.trim(), ...(fiscalRefusal && acceptDivergence ? { acceptFiscalDivergence: true } : {}) });
+      await api.post(`/api/sales/${sale.id}/cancel`, { reason: reason.trim() });
       await invalidateMoney(queryClient);
       setCancelling(false);
       toast.success(quote ? 'Orçamento cancelado' : 'Venda cancelada', quote ? undefined : 'Estoque devolvido e pagamentos estornados no caixa.');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'APPROVAL_CANCELLED') return;
       if (error instanceof ApiError && error.code === 'VALIDATION') setReasonError(error.fieldErrors().reason);
-      else if (error instanceof ApiError && error.code === 'FISCAL_CANCEL_REFUSED') {
-        setFiscalRefusal(error.message);
-        setAcceptDivergence(false);
-      } else toast.error('Não foi possível cancelar', errorMessage(error));
-      void queryClient.invalidateQueries({ queryKey: ['sale', sale.id] });
+      else toast.error('Não foi possível cancelar', errorMessage(error));
     }
   };
 
@@ -182,8 +174,6 @@ function SaleView({ sale }: { sale: SaleDetail }) {
               onClick={() => {
                 setReason('');
                 setReasonError(undefined);
-                setFiscalRefusal(null);
-                setAcceptDivergence(false);
                 setCancelling(true);
               }}
             >
@@ -218,7 +208,6 @@ function SaleView({ sale }: { sale: SaleDetail }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          {sale.fiscal && sale.fiscal.situation !== 'none' && <FiscalPanel saleId={sale.id} fiscal={sale.fiscal} />}
           <Card>
             <CardHeader title="Itens" />
             <div className="relative overflow-x-auto">
@@ -363,12 +352,6 @@ function SaleView({ sale }: { sale: SaleDetail }) {
               )}
               {!quote && sale.quoteNumber && <InfoRow label="Orçamento">{sale.quoteNumber}</InfoRow>}
               {quote && <InfoRow label="Validade">{formatDateTime(sale.quoteValidUntil)}</InfoRow>}
-              {sale.dav && (
-                <InfoRow label="DAV">
-                  <span className="num">{sale.dav.number}</span> · {DAV_STATUS_LABELS[sale.dav.status]}
-                  {sale.dav.closedReason ? ` (${sale.dav.closedReason})` : ''}
-                </InfoRow>
-              )}
               {sale.approvedByName && <InfoRow label="Autorizado por">{sale.approvedByName}</InfoRow>}
               {sale.notes && <InfoRow label="Observação">{sale.notes}</InfoRow>}
             </dl>
@@ -417,34 +400,15 @@ function SaleView({ sale }: { sale: SaleDetail }) {
         title={quote ? `Cancelar orçamento ${sale.quoteNumber}?` : `Cancelar venda ${sale.number}?`}
         description={
           quote
-            ? sale.dav
-              ? `O orçamento fica cancelado e o DAV ${sale.dav.number} é baixado com o motivo. Ele continua guardado e não pode mais virar venda.`
-              : 'O orçamento fica marcado como cancelado e não pode mais virar venda.'
+            ? 'O orçamento fica marcado como cancelado e não pode mais virar venda.'
             : 'O estoque volta, os pagamentos são estornados no caixa aberto e a venda continua no histórico como cancelada.'
         }
         confirmLabel={quote ? 'Cancelar orçamento' : 'Cancelar venda'}
         destructive
-        confirmDisabled={(!quote && !cashOpen) || (fiscalRefusal !== null && !acceptDivergence)}
+        confirmDisabled={!quote && !cashOpen}
         onConfirm={cancel}
       >
         <div className="flex flex-col gap-3">
-          {!quote && !fiscalRefusal && sale.fiscal?.current?.actions.cancel && (
-            <p className="text-sm text-muted">
-              A nota fiscal também é cancelada na SEFAZ
-              {sale.fiscal.current.actions.cancelUntil ? ` (aceito até ${formatDateTime(sale.fiscal.current.actions.cancelUntil)})` : ''}.
-            </p>
-          )}
-          {fiscalRefusal && (
-            <div role="alert" className="flex flex-col gap-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm">
-              <p className="text-danger-text">{fiscalRefusal}</p>
-              <CheckboxField
-                label="Cancelar a venda mesmo assim"
-                description="O estoque volta e os pagamentos são estornados, mas a nota continua válida na SEFAZ. A divergência fica registrada e precisa de autorização; fale com o contador sobre a nota de devolução."
-                checked={acceptDivergence}
-                onCheckedChange={(checked) => setAcceptDivergence(checked === true)}
-              />
-            </div>
-          )}
           {!quote && !cashOpen && (
             <p role="alert" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
               O caixa está fechado. Abra o caixa para registrar o estorno.

@@ -66,12 +66,6 @@ enum WhatsappTrigger {
   manual
 }
 
-enum DavStatus {
-  open
-  closed
-  invoiced
-}
-
 enum OsItemKind {
   part
   service
@@ -183,43 +177,27 @@ model Category {
 }
 
 model Product {
-  id               String               @id @default(uuid()) @db.Uuid
-  code             Int                  @unique @default(autoincrement())
-  type             ProductType          @default(product)
+  id               String             @id @default(uuid()) @db.Uuid
+  type             ProductType        @default(product)
   name             String
-  sku              String?              @unique
-  barcode          String?              @unique
-  gtin             String?
-  ncm              String?
-  cest             String?
-  goodsOrigin      Int?
-  csosn            String?
-  cfop             String?
-  unit             String?
-  ippt             String?
-  icmsCst          String?
-  icmsRateBps      Int?
-  ibsCbsCst        String?
-  ibsCbsClass      String?
-  ibsStateRateBps  Int?
-  ibsCityRateBps   Int?
-  categoryId       String?              @db.Uuid
-  category         Category?            @relation(fields: [categoryId], references: [id])
-  costCents        Int                  @default(0)
-  priceCents       Int                  @default(0)
-  stockQty         Int                  @default(0)
-  minStock         Int                  @default(0)
-  tracksStock      Boolean              @default(true)
-  active           Boolean              @default(true)
+  sku              String?            @unique
+  barcode          String?            @unique
+  categoryId       String?            @db.Uuid
+  category         Category?          @relation(fields: [categoryId], references: [id])
+  costCents        Int                @default(0)
+  priceCents       Int                @default(0)
+  stockQty         Int                @default(0)
+  minStock         Int                @default(0)
+  tracksStock      Boolean            @default(true)
+  active           Boolean            @default(true)
   estimatedMinutes Int?
   photoUrl         String?
-  createdById      String?              @db.Uuid
+  createdById      String?            @db.Uuid
   movements        StockMovement[]
   saleItems        SaleItem[]
   osItems          ServiceOrderItem[]
-  davItems         DavItem[]
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   @@index([categoryId])
 }
@@ -333,11 +311,8 @@ model Sale {
   cancelledAt     DateTime?
   cancelledById   String?       @db.Uuid
   approvedById    String?       @db.Uuid
-  requestId       String?              @unique @db.Uuid
   items           SaleItem[]
   payments        Payment[]
-  fiscalEmissions FiscalEmission[]
-  dav             Dav?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -439,7 +414,6 @@ model ServiceOrder {
   events                 ServiceOrderEvent[]
   payments               Payment[]
   sale                   Sale?
-  dav                    Dav?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
@@ -538,177 +512,4 @@ model Counter {
   key       String   @id
   value     Int      @default(0)
   updatedAt DateTime @updatedAt
-}
-
-model FiscalConfig {
-  id               String    @id @default(uuid()) @db.Uuid
-  enabled          Boolean   @default(false)
-  environment      String    @default("homologacao")
-  cnpj             String?
-  issuer           Json?
-  nfceSeries       Int?
-  nfeSeries        Int?
-  pisCofinsCst     String?
-  companyId        String?
-  apiKeyEnc        String?
-  webhookSecretEnc String?
-  linkedAt         DateTime?
-  pausedReason     String?
-  pausedAt         DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-}
-
-model FiscalEmission {
-  id          String           @id @default(uuid()) @db.Uuid
-  saleId      String           @db.Uuid
-  sale        Sale             @relation(fields: [saleId], references: [id])
-  attempt     Int
-  model       Int
-  environment String
-  request     Json
-  state       String           @default("pending")
-  error       String?
-  sentAt      DateTime?
-  tries       Int              @default(0)
-  nextTryAt   DateTime?
-  leaseUntil  DateTime?
-  createdById String?          @db.Uuid
-  documents   FiscalDocument[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  @@unique([saleId, attempt])
-}
-
-model FiscalDocument {
-  id             String         @id @default(uuid()) @db.Uuid
-  emissionId     String         @db.Uuid
-  emission       FiscalEmission @relation(fields: [emissionId], references: [id])
-  motorId        String         @unique
-  model          Int
-  series         Int
-  number         Int
-  accessKey      String
-  environment    String
-  status         String
-  contingency    Boolean        @default(false)
-  sefazCode      String?
-  reason         String?
-  protocol       String?
-  receivedAt     DateTime?
-  substitutedBy  String?
-  motorUpdatedAt DateTime
-  checkedAt      DateTime
-  events         FiscalEvent[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-
-  @@index([emissionId])
-}
-
-model FiscalEvent {
-  id            String         @id @default(uuid()) @db.Uuid
-  documentId    String         @db.Uuid
-  document      FiscalDocument @relation(fields: [documentId], references: [id])
-  kind          String
-  motorEventId  String?        @unique
-  status        String
-  text          String
-  sequence      Int?
-  sefazCode     String?
-  result        String?
-  protocol      String?
-  registeredAt  DateTime?
-  requestedById String?        @db.Uuid
-  checkedAt     DateTime
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  @@index([documentId])
-}
-
-model FiscalWebhookEvent {
-  id         String   @id
-  type       String
-  outcome    String
-  motorId    String?
-  receivedAt DateTime @default(now())
-}
-
-model Dav {
-  id               String        @id @default(uuid()) @db.Uuid
-  number           String        @unique
-  title            String
-  saleId           String?       @unique @db.Uuid
-  sale             Sale?         @relation(fields: [saleId], references: [id], onDelete: Restrict)
-  serviceOrderId   String?       @unique @db.Uuid
-  serviceOrder     ServiceOrder? @relation(fields: [serviceOrderId], references: [id], onDelete: Restrict)
-  issuedAt         DateTime
-  customerName     String?
-  customerDocument String?
-  subtotalCents    Int
-  discountCents    Int
-  totalCents       Int
-  status           DavStatus     @default(open)
-  closedReason     String?
-  closedAt         DateTime?
-  closedById       String?       @db.Uuid
-  invoicedAt       DateTime?
-  holdCode         String?
-  holdReason       String?
-  heldAt           DateTime?
-  autoEmittedAt    DateTime?
-  createdById      String        @db.Uuid
-  items            DavItem[]
-  changes          DavChange[]
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-}
-
-model DavItem {
-  id              String      @id @default(uuid()) @db.Uuid
-  davId           String      @db.Uuid
-  dav             Dav         @relation(fields: [davId], references: [id])
-  position        Int
-  productId       String?     @db.Uuid
-  product         Product?    @relation(fields: [productId], references: [id])
-  kind            OsItemKind?
-  code            String?
-  description     String
-  qty             Int
-  unit            String?
-  unitPriceCents  Int
-  grossCents      Int
-  discountCents   Int
-  netCents        Int
-  icmsCst         String?
-  icmsRateBps     Int?
-  ibsCbsCst       String?
-  ibsCbsClass     String?
-  ibsStateRateBps Int?
-  ibsCityRateBps  Int?
-  cancelled       Boolean     @default(false)
-  addedAt         DateTime
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-
-  @@index([davId])
-  @@index([productId])
-}
-
-model DavChange {
-  id             String   @id @default(uuid()) @db.Uuid
-  davId          String   @db.Uuid
-  dav            Dav      @relation(fields: [davId], references: [id])
-  at             DateTime
-  kind           String
-  code           String?
-  description    String
-  qty            Int
-  unit           String?
-  unitPriceCents Int
-  createdAt      DateTime @default(now())
-
-  @@index([davId])
 }

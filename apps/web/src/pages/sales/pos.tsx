@@ -1,19 +1,16 @@
-import { computeCart, fiscalModelFor, formatBps, formatMoney, isValidCpf, type DiscountInput } from '@loja/shared';
+import { computeCart, formatBps, formatMoney, type DiscountInput } from '@loja/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, Minus, Percent, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button.tsx';
 import { ConfirmDialog } from '@/components/ui/dialog.tsx';
-import { useStoreSettings } from '@/components/layout/app-shell.tsx';
-import { Field } from '@/components/ui/field.tsx';
-import { Input, Textarea } from '@/components/ui/input.tsx';
-import { maskCpf, MoneyInput } from '@/components/ui/masked.tsx';
+import { Textarea } from '@/components/ui/input.tsx';
+import { MoneyInput } from '@/components/ui/masked.tsx';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc.tsx';
 import { invalidateMoney, useCashStatus } from '@/features/cash/queries.ts';
 import { CustomerPicker, type PickedCustomer } from '@/features/sales/customer-picker.tsx';
 import { DiscountDialog } from '@/features/sales/discount-dialog.tsx';
-import { RecipientDialog, recipientBody, type FiscalRecipientForm } from '@/features/sales/fiscal-recipient.tsx';
 import { PaymentDialog, type PaymentSubmit } from '@/features/sales/payment-dialog.tsx';
 import { ProductSearch } from '@/features/sales/product-search.tsx';
 import { ReceiptDialog } from '@/features/sales/receipt.tsx';
@@ -22,7 +19,7 @@ import { useAuth, useUser } from '@/lib/auth.tsx';
 import { useHotkeys } from '@/lib/hooks.ts';
 import { useToast } from '@/lib/toast.tsx';
 import type { Product, SaleDetail } from '@/lib/types.ts';
-import { cn, newRequestId } from '@/lib/utils.ts';
+import { cn } from '@/lib/utils.ts';
 
 interface CartLine {
   key: number;
@@ -56,8 +53,6 @@ export function PosPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const cash = useCashStatus();
-  const settings = useStoreSettings();
-  const requestId = useRef(newRequestId());
   const productRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
 
@@ -65,9 +60,6 @@ export function PosPage() {
   const [customer, setCustomer] = useState<PickedCustomer | null>(null);
   const [discount, setDiscount] = useState<DiscountInput | undefined>();
   const [notes, setNotes] = useState('');
-  const [consumerCpf, setConsumerCpf] = useState('');
-  const [recipient, setRecipient] = useState<FiscalRecipientForm | null>(null);
-  const [editingRecipient, setEditingRecipient] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [quote, setQuote] = useState<{ id: string; number: string | null } | null>(null);
   const [discountTarget, setDiscountTarget] = useState<DiscountTarget>(null);
@@ -161,11 +153,8 @@ export function PosPage() {
     setCustomer(null);
     setDiscount(undefined);
     setNotes('');
-    setConsumerCpf('');
-    setRecipient(null);
     setShowNotes(false);
     setQuote(null);
-    requestId.current = newRequestId();
     window.setTimeout(() => productRef.current?.focus(), 50);
   };
 
@@ -184,12 +173,6 @@ export function PosPage() {
 
   const handleError = (title: string, error: unknown) => {
     if (error instanceof ApiError && error.code === 'APPROVAL_CANCELLED') return;
-    const recipientIssue = error instanceof ApiError && error.code === 'VALIDATION' ? Object.entries(error.fieldErrors()).find(([path]) => path.startsWith('fiscalRecipient')) : undefined;
-    if (recipientIssue) {
-      toast.error(title, `Destinatário da NF-e: ${recipientIssue[1]}`);
-      setEditingRecipient(true);
-      return;
-    }
     toast.error(title, errorMessage(error));
   };
 
@@ -209,23 +192,9 @@ export function PosPage() {
     }
   };
 
-  const cpfDigits = consumerCpf.replace(/\D/g, '');
-  const cpfInvalid = cpfDigits.length > 0 && !isValidCpf(cpfDigits);
-
   const finalize = async ({ payments, allowPending }: PaymentSubmit) => {
-    if (cpfInvalid) {
-      toast.error('CPF na nota inválido', 'Corrija ou apague o CPF antes de finalizar.');
-      return;
-    }
     try {
-      const sale = await api.post<SaleDetail>('/api/sales', {
-        ...body(),
-        payments,
-        allowPending,
-        requestId: requestId.current,
-        ...(recipient ? { fiscalRecipient: recipientBody(recipient) } : cpfDigits ? { consumerCpf: cpfDigits } : {}),
-        ...(quote ? { quoteId: quote.id } : {}),
-      });
+      const sale = await api.post<SaleDetail>('/api/sales', { ...body(), payments, allowPending, ...(quote ? { quoteId: quote.id } : {}) });
       invalidateMoney(queryClient);
       setPaying(false);
       toast.success(sale.status === 'pending' ? 'Venda registrada com saldo a receber' : 'Venda finalizada', sale.number ? `Venda ${sale.number}.` : undefined);
@@ -385,48 +354,6 @@ export function PosPage() {
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-3 p-4">
             <CustomerPicker ref={customerRef} value={customer} onChange={setCustomer} />
-            {settings.data?.fiscalIssuing && !recipient && (
-              <Field label="CPF na nota" hint={cpfInvalid ? undefined : 'Opcional. Obrigatório a partir de R$ 10.000,00.'} error={cpfInvalid ? 'CPF inválido' : undefined}>
-                <Input value={consumerCpf} inputMode="numeric" placeholder="000.000.000-00" onChange={(event) => setConsumerCpf(maskCpf(event.target.value))} />
-              </Field>
-            )}
-            {settings.data?.fiscalIssuing && recipient && (
-              <div className="flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
-                {fiscalModelFor(recipient.document, recipient.stateRegistrationIndicator) === 55 ? (
-                  <>
-                    <p className="font-medium">NF-e para {recipient.name}</p>
-                    <p className="text-muted">
-                      {recipient.document} · {recipient.municipio}/{recipient.uf.toUpperCase()}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-medium">NFC-e com o CPF de {recipient.name}</p>
-                    <p className="text-muted">CPF sem inscrição estadual recebe NFC-e, não NF-e. A nota sai com o CPF e o nome.</p>
-                  </>
-                )}
-                <div className="flex gap-3">
-                  <button type="button" className="text-xs text-primary-text hover:underline" onClick={() => setEditingRecipient(true)}>
-                    Alterar
-                  </button>
-                  <button type="button" className="text-xs text-primary-text hover:underline" onClick={() => setRecipient(null)}>
-                    Voltar para NFC-e
-                  </button>
-                </div>
-              </div>
-            )}
-            {settings.data?.fiscalIssuing && !recipient && (
-              <button
-                type="button"
-                className="self-start text-xs text-primary-text hover:underline"
-                onClick={() => {
-                  setConsumerCpf('');
-                  setEditingRecipient(true);
-                }}
-              >
-                NF-e para empresa (CNPJ)
-              </button>
-            )}
             {showNotes ? (
               <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Observações da venda" rows={2} aria-label="Observações" />
             ) : (
@@ -512,8 +439,6 @@ export function PosPage() {
           reset();
         }}
       />
-
-      <RecipientDialog open={editingRecipient} onOpenChange={setEditingRecipient} initial={recipient} onSave={setRecipient} />
 
       <ReceiptDialog
         saleId={receipt}

@@ -30,7 +30,6 @@ const ReportsPage = page(() => import('./pages/reports/index.tsx'), 'ReportsPage
 const TeamPage = page(() => import('./pages/team/index.tsx'), 'TeamPage');
 const SettingsPage = page(() => import('./pages/settings/index.tsx'), 'SettingsPage');
 const AuditPage = page(() => import('./pages/audit/index.tsx'), 'AuditPage');
-const MenuFiscalPage = page(() => import('./pages/menu-fiscal/index.tsx'), 'MenuFiscalPage');
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -77,7 +76,6 @@ const router = createBrowserRouter([
           { path: 'equipe', element: <Guard path="/equipe"><TeamPage /></Guard> },
           { path: 'configuracoes', element: <Guard path="/configuracoes"><SettingsPage /></Guard> },
           { path: 'auditoria', element: <Guard path="/auditoria"><AuditPage /></Guard> },
-          { path: 'menu-fiscal', element: <MenuFiscalPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
