@@ -2,6 +2,7 @@ export * from './money/index.ts';
 export * from './period.ts';
 export * from './format.ts';
 export * from './br.ts';
+export * from './fiscal.ts';
 export * from './templates.ts';
 export * from './permissions.ts';
 export * from './constants.ts';

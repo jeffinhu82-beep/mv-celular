@@ -182,6 +182,11 @@ model Product {
   name             String
   sku              String?            @unique
   barcode          String?            @unique
+  gtin             String?
+  ncm              String?
+  cest             String?
+  goodsOrigin      Int?
+  csosn            String?
   categoryId       String?            @db.Uuid
   category         Category?          @relation(fields: [categoryId], references: [id])
   costCents        Int                @default(0)

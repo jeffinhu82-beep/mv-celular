@@ -1,7 +1,7 @@
-import { formatBps, marginBps } from '@loja/shared';
+import { CSOSN_CODES, CSOSN_LABELS, formatBps, GOODS_ORIGIN_CODES, GOODS_ORIGIN_LABELS, marginBps } from '@loja/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button.tsx';
 import { SwitchField } from '@/components/ui/controls.tsx';
@@ -18,6 +18,11 @@ interface FormValues {
   name: string;
   sku: string;
   barcode: string;
+  gtin: string;
+  ncm: string;
+  cest: string;
+  goodsOrigin: string;
+  csosn: string;
   categoryId: string;
   costCents: number;
   priceCents: number;
@@ -33,6 +38,11 @@ const empty: FormValues = {
   name: '',
   sku: '',
   barcode: '',
+  gtin: '',
+  ncm: '',
+  cest: '',
+  goodsOrigin: '',
+  csosn: '',
   categoryId: '',
   costCents: 0,
   priceCents: 0,
@@ -61,6 +71,7 @@ export function ProductFormDialog({ open, onOpenChange, type, product }: Product
   const queryClient = useQueryClient();
   const categories = useCategories();
   const fileRef = useRef<HTMLInputElement>(null);
+  const fiscalHeadingId = useId();
   const [uploading, setUploading] = useState(false);
   const form = useForm<FormValues>({ defaultValues: empty });
   const isService = type === 'service';
@@ -74,6 +85,11 @@ export function ProductFormDialog({ open, onOpenChange, type, product }: Product
             name: product.name,
             sku: product.sku ?? '',
             barcode: product.barcode ?? '',
+            gtin: product.gtin ?? '',
+            ncm: product.ncm ?? '',
+            cest: product.cest ?? '',
+            goodsOrigin: product.goodsOrigin === null ? '' : String(product.goodsOrigin),
+            csosn: product.csosn ?? '',
             categoryId: product.categoryId ?? '',
             costCents: product.costCents ?? 0,
             priceCents: product.priceCents,
@@ -114,6 +130,11 @@ export function ProductFormDialog({ open, onOpenChange, type, product }: Product
       name: values.name,
       sku: values.sku || null,
       barcode: isService ? null : values.barcode || null,
+      gtin: isService ? null : values.gtin || null,
+      ncm: isService ? null : values.ncm || null,
+      cest: isService ? null : values.cest || null,
+      goodsOrigin: isService || values.goodsOrigin === '' ? null : Number(values.goodsOrigin),
+      csosn: isService ? null : values.csosn || null,
       categoryId: values.categoryId || null,
       costCents: isService ? 0 : values.costCents,
       priceCents: values.priceCents,
@@ -206,6 +227,45 @@ export function ProductFormDialog({ open, onOpenChange, type, product }: Product
             <Field label="Estoque inicial" error={errors.initialStock?.message}>
               <Input type="number" min={0} inputMode="numeric" {...form.register('initialStock', { valueAsNumber: true })} />
             </Field>
+          )}
+          {!isService && (
+            <section aria-labelledby={fiscalHeadingId} className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+              <div className="flex flex-col gap-0.5 sm:col-span-2">
+                <h3 id={fiscalHeadingId} className="text-sm font-medium">
+                  Nota fiscal
+                </h3>
+                <p className="text-xs text-muted">Opcional por enquanto. O contador informa esses códigos.</p>
+              </div>
+              <Field label="NCM" error={errors.ncm?.message} hint="8 dígitos">
+                <Input inputMode="numeric" {...form.register('ncm')} />
+              </Field>
+              <Field label="CEST" error={errors.cest?.message} hint="7 dígitos, só se o produto tiver">
+                <Input inputMode="numeric" {...form.register('cest')} />
+              </Field>
+              <Field label="GTIN" error={errors.gtin?.message} hint="Números embaixo do código de barras da embalagem. Vazio se não tiver.">
+                <Input inputMode="numeric" {...form.register('gtin')} />
+              </Field>
+              <Field label="Origem da mercadoria" error={errors.goodsOrigin?.message}>
+                <NativeSelect {...form.register('goodsOrigin')}>
+                  <option value="">Não informada</option>
+                  {GOODS_ORIGIN_CODES.map((code) => (
+                    <option key={code} value={String(code)}>
+                      {code} – {GOODS_ORIGIN_LABELS[code]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="CSOSN" error={errors.csosn?.message} hint="Para empresa do Simples Nacional" className="sm:col-span-2">
+                <NativeSelect {...form.register('csosn')}>
+                  <option value="">Não informado</option>
+                  {CSOSN_CODES.map((code) => (
+                    <option key={code} value={code}>
+                      {code} – {CSOSN_LABELS[code]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+            </section>
           )}
           {!isService && (
             <div className="flex items-center gap-3 sm:col-span-2">
