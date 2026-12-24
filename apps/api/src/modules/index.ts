@@ -1,5 +1,3 @@
-import { fiscalRoutes } from './fiscal.ts';
-import { menuFiscalRoutes } from './menu-fiscal.ts';
 import type { Router } from '../http/router.ts';
 import { auditRoutes } from './audit.ts';
 import { authRoutes } from './auth.ts';
@@ -24,8 +22,6 @@ export function registerModules(router: Router) {
   searchRoutes(router);
   cashRoutes(router);
   saleRoutes(router);
-  fiscalRoutes(router);
-  menuFiscalRoutes(router);
   serviceOrderRoutes(router);
   dashboardRoutes(router);
   reportRoutes(router);

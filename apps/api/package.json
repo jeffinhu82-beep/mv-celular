@@ -16,7 +16,6 @@
     "build": "prisma generate",
     "db:reset": "dotenv -e ../../.env -- sh -c 'prisma migrate reset --force && tsx prisma/seed.ts'",
     "bootstrap": "tsx prisma/bootstrap.ts",
-    "fiscal": "dotenv -e ../../.env -- tsx scripts/fiscal.ts",
     "e2e:server": "dotenv -e ../../.env -- tsx scripts/e2e-server.ts"
   },
   "dependencies": {

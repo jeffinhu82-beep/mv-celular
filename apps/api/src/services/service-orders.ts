@@ -15,7 +15,6 @@ import { audit } from '../lib/audit.ts';
 import { nextNumber } from '../lib/counter.ts';
 import { conflict, notFound, unprocessable } from '../lib/errors.ts';
 import { recordPayments, reversePayments } from './cash.ts';
-import { attachServiceOrderDav, settleDav } from './dav.ts';
 import { billableDiscount, billableLines, isRejected } from './receivables.ts';
 import { checkoutOrThrow, lockProducts, remainingMessage } from './sales.ts';
 import { applyStockChange } from './stock.ts';
@@ -259,17 +258,6 @@ export async function deliverServiceOrder(tx: Tx, os: LockedServiceOrder, input:
       });
     }
     input.checkpoint?.('os.deliver.after_stock');
-    if (!isRejected(os)) {
-      await attachServiceOrderDav(tx, {
-        serviceOrderId: os.id,
-        saleId,
-        customerId: os.customerId,
-        lines: priced.map((line) => ({ productId: line.productId, kind: line.kind, name: line.name, qty: line.qty, unitPriceCents: line.unitPriceCents })),
-        discountCents: cart.discountCents,
-        products,
-        now: input.now,
-      });
-    }
     if (deposits.length > 0) {
       await tx.payment.updateMany({ where: { id: { in: deposits.map((payment) => payment.id) } }, data: { saleId } });
     }
@@ -286,18 +274,6 @@ export async function deliverServiceOrder(tx: Tx, os: LockedServiceOrder, input:
     description: `Entrega da OS ${os.number}`,
   });
   input.checkpoint?.('os.deliver.after_payments');
-  if (!sale || isRejected(os)) {
-    await settleDav(
-      tx,
-      { serviceOrderId: os.id },
-      {
-        paid: os.payments.length > 0 || checkout.lines.length > 0,
-        reason: isRejected(os) ? `Orçamento da OS ${os.number} recusado` : `OS ${os.number} entregue sem itens cobrados`,
-        userId: input.userId,
-        now: input.now,
-      },
-    );
-  }
   const warrantyUntil = !isRejected(os) && os.items.length > 0 && os.warrantyDays > 0 ? addDays(input.now, os.warrantyDays) : null;
   await moveServiceOrder(tx, os, doneColumn, {
     userId: input.userId,

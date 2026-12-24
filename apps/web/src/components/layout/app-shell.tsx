@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound, LogOut, Menu, Receipt, Search, X } from 'lucide-react';
+import { KeyRound, LogOut, Menu, Search, X } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/misc.tsx';
 import { api } from '@/lib/api.ts';
@@ -16,22 +16,6 @@ import { StoreMark } from './store-mark.tsx';
 
 export function useStoreSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: () => api.get<StoreSettings>('/api/settings'), staleTime: 5 * 60_000 });
-}
-
-export function MenuFiscalLink({ className }: { className?: string }) {
-  const settings = useStoreSettings();
-  if (!settings.data?.menuFiscal) return null;
-  return (
-    <Button variant="outline" size="sm" className={className} asChild>
-      <Link to="/menu-fiscal" aria-label="MENU FISCAL">
-        <Receipt aria-hidden />
-        <span className="hidden sm:inline">MENU FISCAL</span>
-        <span className="sm:hidden" aria-hidden>
-          MF
-        </span>
-      </Link>
-    </Button>
-  );
 }
 
 function Brand() {
@@ -186,7 +170,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <kbd className="ml-auto hidden rounded border border-border bg-surface px-1.5 py-px font-sans text-[11px] font-medium text-muted sm:inline">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <MenuFiscalLink />
             <CashStatus />
             <UserMenu />
           </div>

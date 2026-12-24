@@ -1,16 +1,4 @@
-import {
-  DAV_HOLD_LABELS,
-  DAV_OVERDUE_DAYS,
-  DAV_STATUS_LABELS,
-  formatDate,
-  formatDateTime,
-  formatMoney,
-  formatPhoneBR,
-  OS_ITEM_KIND_LABELS,
-  SALE_STATUS_LABELS,
-  UNLOCK_TYPE_LABELS,
-  type PaymentMethod,
-} from '@loja/shared';
+import { formatDate, formatDateTime, formatMoney, formatPhoneBR, OS_ITEM_KIND_LABELS, SALE_STATUS_LABELS, UNLOCK_TYPE_LABELS, type PaymentMethod } from '@loja/shared';
 import {
   ArrowRightLeft,
   ClipboardList,
@@ -339,7 +327,6 @@ function DetailBody({
         }
       >
         <Quote os={os} />
-        {os.dav && <DavSummary os={os} dav={os.dav} />}
         <Approval os={os} />
         <div className="mt-3 flex flex-wrap gap-2">
           {canApprove && os.approvalStatus === null && (
@@ -457,34 +444,6 @@ function Quote({ os }: { os: ServiceOrderDetail }) {
         {os.diagnosisFeeCents > 0 && <Row label="Taxa de diagnóstico" value={formatMoney(os.diagnosisFeeCents)} />}
         <Row label="Total" value={formatMoney(os.totalCents)} strong />
       </dl>
-    </div>
-  );
-}
-
-function DavSummary({ os, dav }: { os: ServiceOrderDetail; dav: NonNullable<ServiceOrderDetail['dav']> }) {
-  const tone = dav.status === 'invoiced' ? 'success' : dav.status === 'closed' ? 'muted' : dav.ageState === 'overdue' ? 'danger' : dav.ageState === 'warning' ? 'warning' : 'neutral';
-  return (
-    <div className="mt-3 rounded-md border border-border px-3 py-2 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="num font-medium">{dav.reference}</span>
-        <Badge tone={tone}>{DAV_STATUS_LABELS[dav.status]}</Badge>
-        {dav.status === 'open' && dav.ageState !== 'ok' && (
-          <Badge tone={dav.ageState === 'overdue' ? 'danger' : 'warning'}>
-            {dav.ageState === 'overdue' ? `Mais de ${DAV_OVERDUE_DAYS} dias` : `${dav.ageDays} dias em aberto`}
-          </Badge>
-        )}
-        {dav.holdCode && <Badge tone="warning">{DAV_HOLD_LABELS[dav.holdCode]}</Badge>}
-      </div>
-      <p className="mt-1 text-xs text-muted">
-        {dav.title} emitido em {formatDate(dav.issuedAt)}
-        {dav.changes > 0 && ` · ${dav.changes} ${dav.changes === 1 ? 'alteração registrada' : 'alterações registradas'}`}
-        {dav.status === 'invoiced' && dav.invoicedAt && ` · nota pedida em ${formatDate(dav.invoicedAt)}${dav.autoEmittedAt ? ' pela rotina dos 180 dias' : ''}`}
-        {dav.status === 'closed' && dav.closedReason && ` · baixado: ${dav.closedReason}`}
-      </p>
-      {dav.holdReason && <p className="mt-1 text-xs text-warning">{dav.holdReason}</p>}
-      {os.open && dav.status === 'open' && os.payments.length > 0 && !dav.holdCode && (
-        <p className="mt-1 text-xs text-muted">Esta OS já recebeu pagamento: se for cancelada, o DAV não pode ser baixado e fica em aberto com a explicação.</p>
-      )}
     </div>
   );
 }

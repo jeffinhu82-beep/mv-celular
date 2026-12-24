@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button.tsx';
 import { Segmented } from '@/components/ui/controls.tsx';
 import { columnHelper, DataTable } from '@/components/ui/data-table.tsx';
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog.tsx';
-import { Field } from '@/components/ui/field.tsx';
 import { Input, NativeSelect } from '@/components/ui/input.tsx';
 import { SearchInput } from '@/components/ui/masked.tsx';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc.tsx';
@@ -88,7 +87,6 @@ export function ServiceOrdersPage() {
   const [entryPrint, setEntryPrint] = useState<ServiceOrderDetail | null>(null);
   const [delivering, setDelivering] = useState<string | null>(null);
   const [pendingCancel, setPendingCancel] = useState<PendingCancel | null>(null);
-  const [cancelReason, setCancelReason] = useState('');
   const [notice, setNotice] = useState<PendingNotice | null>(null);
 
   const data = board.data;
@@ -106,13 +104,9 @@ export function ServiceOrdersPage() {
 
   const resync = () => void board.refetch();
 
-  const performMove = async (os: Movable, target: BoardColumn, afterId: string | null | undefined, reason?: string) => {
+  const performMove = async (os: Movable, target: BoardColumn, afterId: string | null | undefined) => {
     try {
-      const result = await api.post<ServiceOrderDetail>(`/api/service-orders/${os.id}/move`, {
-        columnId: target.id,
-        ...(afterId !== undefined ? { afterId } : {}),
-        ...(reason ? { reason } : {}),
-      });
+      const result = await api.post<ServiceOrderDetail>(`/api/service-orders/${os.id}/move`, { columnId: target.id, ...(afterId !== undefined ? { afterId } : {}) });
       refresh(result);
       if (result.moved && target.whatsappEnabled && target.whatsappTrigger === 'on_move' && target.template && result.customer.phoneE164 && !result.customer.anonymizedAt) {
         setNotice({ os: result, column: target, message: osMessage(target.template.body, result, settings.data) });
@@ -135,7 +129,6 @@ export function ServiceOrdersPage() {
       return;
     }
     if (target.stageType === 'cancelled') {
-      setCancelReason('');
       setPendingCancel({ os, target, afterId });
       return;
     }
@@ -397,13 +390,9 @@ export function ServiceOrdersPage() {
           if (!pendingCancel) return;
           const { os, target, afterId } = pendingCancel;
           setPendingCancel(null);
-          await performMove(os, target, afterId, cancelReason.trim() || undefined);
+          await performMove(os, target, afterId);
         }}
-      >
-        <Field label="Motivo (opcional)" hint="Vai para a linha do tempo e, se houver DAV sem pagamento, para a baixa do DAV.">
-          <Input value={cancelReason} maxLength={300} onChange={(event) => setCancelReason(event.target.value)} />
-        </Field>
-      </ConfirmDialog>
+      />
 
       <Dialog open={notice !== null} onOpenChange={(open) => !open && setNotice(null)}>
         {notice && (

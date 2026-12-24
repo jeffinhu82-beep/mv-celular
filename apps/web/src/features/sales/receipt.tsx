@@ -1,4 +1,4 @@
-import { DAV_DISCLAIMER, formatCpf, formatDateTime, formatDate, formatDocument, formatMoney, formatPhoneBR, type PrintSize } from '@loja/shared';
+import { formatCpf, formatDateTime, formatDate, formatDocument, formatMoney, formatPhoneBR, type PrintSize } from '@loja/shared';
 import { MessageCircle, Plus, Printer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +10,6 @@ import { PaperPreview, PrintPortal, PrintSizePicker, PRINT_WIDTHS, printNow } fr
 import { api } from '@/lib/api.ts';
 import type { SaleDetail, StoreSettings } from '@/lib/types.ts';
 import { cn } from '@/lib/utils.ts';
-import { FiscalPanel, fiscalWaiting } from './fiscal.tsx';
 import { methodLabel, saleCode, saleWhatsappLink } from './shared.tsx';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -37,14 +36,12 @@ export function SaleDocument({ sale, settings, size }: { sale: SaleDetail; setti
           {settings?.whatsapp && <p>WhatsApp {formatPhoneBR(settings.whatsapp)}</p>}
         </div>
         <div className={cn(narrow ? 'mt-2' : 'text-right')}>
-          <p className="font-bold">{quote ? (sale.dav?.title ?? 'ORÇAMENTO') : 'COMPROVANTE NÃO FISCAL'}</p>
+          <p className="font-bold">{quote ? 'ORÇAMENTO' : 'COMPROVANTE NÃO FISCAL'}</p>
           <p className="text-[1.1em] font-bold">{saleCode(sale)}</p>
-          {quote && sale.dav && <p className="num font-bold">DAV nº {sale.dav.number}</p>}
           <p>{formatDateTime(quote ? sale.quoteCreatedAt : sale.completedAt)}</p>
           {sale.status === 'cancelled' && <p className="font-bold">VENDA CANCELADA</p>}
         </div>
       </div>
-      {quote && sale.dav && <p className="border-b border-dashed border-black py-2 text-center font-bold">{DAV_DISCLAIMER}</p>}
 
       <div className="border-b border-dashed border-black py-2">
         <p>Atendente: {sale.sellerName}</p>
@@ -119,12 +116,7 @@ export function SaleDocument({ sale, settings, size }: { sale: SaleDetail; setti
 }
 
 export function useSale(id: string | null | undefined) {
-  return useQuery({
-    queryKey: ['sale', id],
-    queryFn: () => api.get<SaleDetail>(`/api/sales/${id}`),
-    enabled: Boolean(id),
-    refetchInterval: (query) => (fiscalWaiting(query.state.data?.fiscal) ? 3000 : false),
-  });
+  return useQuery({ queryKey: ['sale', id], queryFn: () => api.get<SaleDetail>(`/api/sales/${id}`), enabled: Boolean(id) });
 }
 
 export function ReceiptDialog({ saleId, open, onOpenChange, onNewSale }: { saleId: string | null; open: boolean; onOpenChange(open: boolean): void; onNewSale?(): void }) {
@@ -162,13 +154,8 @@ export function ReceiptDialog({ saleId, open, onOpenChange, onNewSale }: { saleI
           </>
         }
       >
-        {sale.data?.fiscal && sale.data.fiscal.situation !== 'none' && (
-          <div className="mb-3">
-            <FiscalPanel saleId={sale.data.id} fiscal={sale.data.fiscal} compact />
-          </div>
-        )}
         <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="text-sm text-muted">{sale.data?.fiscal && sale.data.fiscal.situation !== 'none' ? 'Comprovante da loja (não fiscal)' : 'Papel'}</span>
+          <span className="text-sm text-muted">Papel</span>
           <PrintSizePicker value={size} onChange={setSize} />
         </div>
         {sale.data ? (

@@ -2,7 +2,6 @@ import {
   addDays,
   CLOSED_WINDOW_DAYS,
   computeCart,
-  davReference,
   formatBps,
   formatMoney,
   isLate,
@@ -22,7 +21,7 @@ import {
   whatsappLogSchema,
   type StageType,
 } from '@loja/shared';
-import type { DavStatus, Prisma } from '../generated/prisma/client.ts';
+import type { Prisma } from '../generated/prisma/client.ts';
 import type { Db, Tx } from '../db.ts';
 import { failpoint } from '../deps.ts';
 import { audit } from '../lib/audit.ts';
@@ -50,7 +49,6 @@ import {
 } from '../services/service-orders.ts';
 import { getStoreSettings, loadFeeConfig } from '../services/settings.ts';
 import { reservedInOpenOrders } from '../services/stock.ts';
-import { davAgeFields, davEnabled, serviceOrderProducts, settleDav, syncServiceOrderDav, type DavSettleOutcome } from '../services/dav.ts';
 import { periodFromQuery } from '../services/summary.ts';
 
 const DAY_MS = 86400000;
@@ -263,22 +261,6 @@ async function getDetail(ctx: Ctx, id: string) {
       events: { orderBy: { createdAt: 'asc' } },
       parentOs: { select: { id: true, number: true, deliveredAt: true, warrantyUntil: true } },
       returns: { orderBy: { createdAt: 'asc' }, select: { id: true, number: true, createdAt: true } },
-      dav: {
-        select: {
-          number: true,
-          title: true,
-          status: true,
-          issuedAt: true,
-          totalCents: true,
-          closedReason: true,
-          closedAt: true,
-          invoicedAt: true,
-          holdCode: true,
-          holdReason: true,
-          autoEmittedAt: true,
-          _count: { select: { changes: true } },
-        },
-      },
     },
   });
   if (!os) throw notFound('OS não encontrada.');
@@ -324,10 +306,9 @@ async function getDetail(ctx: Ctx, id: string) {
   const money = moneyOf(os, open);
   const depositCents = os.payments.filter((payment) => !payment.reversedAt && !payment.saleId).reduce((sum, payment) => sum + payment.coveredCents, 0);
   const grossCents = os.items.reduce((sum, item) => sum + item.qty * item.unitPriceCents, 0);
-  const { unlockSecretEnc, dav, ...rest } = os;
+  const { unlockSecretEnc, ...rest } = os;
   return {
     ...rest,
-    dav: dav ? davView(dav, now) : null,
     hasSecret: Boolean(unlockSecretEnc),
     open,
     items,
@@ -534,25 +515,8 @@ async function saveQuote(ctx: Ctx) {
     }
     await tx.serviceOrderItem.deleteMany({ where: { serviceOrderId: id } });
     if (lines.length > 0) await tx.serviceOrderItem.createMany({ data: lines.map((line) => ({ ...line, serviceOrderId: id })) });
-    const dav = await syncServiceOrderDav(tx, {
-      serviceOrderId: id,
-      customerId: os.customerId,
-      hadItems: os.items.length > 0,
-      enabled: await davEnabled(ctx, tx),
-      lines,
-      discountCents: cart.discountCents,
-      products,
-      now,
-      userId: ctx.user.id,
-    });
     await tx.serviceOrder.update({ where: { id }, data: { discountCents: cart.discountCents } });
-    const summary = {
-      itemsCount: lines.length,
-      grossCents: cart.grossCents,
-      discountCents: cart.discountCents,
-      totalCents: cart.totalCents,
-      ...(dav ? { dav: dav.number, ...(dav.issued ? { davIssued: true } : { davChanges: dav.changes }) } : {}),
-    };
+    const summary = { itemsCount: lines.length, grossCents: cart.grossCents, discountCents: cart.discountCents, totalCents: cart.totalCents };
     await addEvent(tx, id, { type: 'quote_updated', userId: ctx.user.id, now, data: summary });
     await audit(tx, {
       userId: ctx.user.id,
@@ -588,20 +552,7 @@ async function cancelWithDeposits(ctx: Ctx, tx: Tx, os: LockedServiceOrder, now:
   return { approvedById: approver?.id ?? null, reversedCents: reversed.amountCents };
 }
 
-function davView(dav: { number: string; title: string; status: DavStatus; issuedAt: Date; totalCents: number; closedReason: string | null; closedAt: Date | null; invoicedAt: Date | null; holdCode: string | null; holdReason: string | null; autoEmittedAt: Date | null; _count: { changes: number } }, now: Date) {
-  const { _count, ...rest } = dav;
-  return { ...rest, reference: davReference(dav.number), changes: _count.changes, ...davAgeFields(dav, now) };
-}
-
-function settleOrderDav(ctx: Ctx, tx: Tx, os: LockedServiceOrder, reason: string, now: Date): Promise<DavSettleOutcome> {
-  return settleDav(tx, { serviceOrderId: os.id }, { paid: os.payments.length > 0, reason, userId: ctx.user.id, now });
-}
-
-function davAudit(dav: DavSettleOutcome) {
-  return dav ? { dav: dav.number, davOutcome: dav.outcome } : {};
-}
-
-async function auditCancelled(ctx: Ctx, tx: Tx, os: LockedServiceOrder, target: { name: string }, result: { approvedById: string | null; reversedCents: number }, dav: DavSettleOutcome) {
+async function auditCancelled(ctx: Ctx, tx: Tx, os: LockedServiceOrder, target: { name: string }, result: { approvedById: string | null; reversedCents: number }) {
   await audit(tx, {
     userId: ctx.user.id,
     approvedById: result.approvedById,
@@ -609,7 +560,7 @@ async function auditCancelled(ctx: Ctx, tx: Tx, os: LockedServiceOrder, target: 
     entity: 'ServiceOrder',
     entityId: os.id,
     before: { column: os.column.name },
-    after: { column: target.name, reversedCents: result.reversedCents, ...davAudit(dav) },
+    after: { column: target.name, reversedCents: result.reversedCents },
     ip: ctx.ip,
   });
 }
@@ -661,10 +612,9 @@ async function registerApproval(ctx: Ctx) {
       return;
     }
     const target = await stageColumn(tx, 'cancelled', 'first');
-    const dav = await settleOrderDav(ctx, tx, os, `Orçamento recusado por ${input.by}`, now);
     const result = await cancelWithDeposits(ctx, tx, os, now);
     await moveServiceOrder(tx, os, target, { userId: ctx.user.id, now, data: { reason: 'Orçamento recusado' } });
-    await auditCancelled(ctx, tx, os, target, result, dav);
+    await auditCancelled(ctx, tx, os, target, result);
   });
   return getDetail(ctx, id);
 }
@@ -688,10 +638,9 @@ async function moveOrder(ctx: Ctx) {
       if (missing.length > 0) throw unprocessable(requiredFieldsMessage(target.name, missing), 'REQUIRED_FIELDS', { missing });
     }
     if (changing && target.stageType === 'cancelled') {
-      const dav = await settleOrderDav(ctx, tx, os, input.reason ? `OS cancelada: ${input.reason}` : 'OS cancelada', now);
       const result = await cancelWithDeposits(ctx, tx, os, now);
-      await moveServiceOrder(tx, os, target, { userId: ctx.user.id, now, ...(input.reason ? { data: { reason: input.reason } } : {}) });
-      await auditCancelled(ctx, tx, os, target, result, dav);
+      await moveServiceOrder(tx, os, target, { userId: ctx.user.id, now });
+      await auditCancelled(ctx, tx, os, target, result);
     } else {
       await moveServiceOrder(tx, os, target, { userId: ctx.user.id, now, position: input.position, afterId: input.afterId });
     }
