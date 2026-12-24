@@ -14,7 +14,7 @@ Escolhas feitas onde a `SPEC.md` é omissa ou ambígua. Regra geral: a opção m
 | Garantia | 90 dias, configurável |
 | Comissão | Não há |
 | Implantação | VPS com Docker Compose e Cloudflare Tunnel, sem painel (`docker-compose.prod.yml`, `scripts/prod-*.sh`, passo a passo em `DEPLOY.md`) |
-| Nota fiscal | Fora do escopo |
+| Nota fiscal | A loja precisa emitir nota (decidido em 11/12/2026). Entra depois da v1; o caminho (PAF próprio ou PAF de terceiro integrado) ainda não está decidido. Até lá o comprovante é "não fiscal" |
 
 ## Dinheiro, taxas e resumo
 
