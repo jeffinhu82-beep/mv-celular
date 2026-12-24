@@ -1,4 +1,4 @@
-import type { CashMovementType, DiscountMode, MethodTotals, PaymentMethod, PeriodKind, PermissionKey, SaleOrigin, SaleStatus, StageType, SummaryResult } from '@loja/shared';
+import type { CashMovementType, DavAgeState, DavHoldCode, DavStatus, DiscountMode, FiscalSituation, MethodTotals, PaymentMethod, PeriodKind, PermissionKey, SaleOrigin, SaleStatus, StageType, SummaryResult } from '@loja/shared';
 
 export interface Paged<T> {
   items: T[];
@@ -9,6 +9,8 @@ export interface Paged<T> {
 
 export interface StoreSettings {
   id: string;
+  fiscalIssuing?: boolean;
+  menuFiscal?: boolean;
   name: string;
   document: string | null;
   address: string | null;
@@ -50,8 +52,23 @@ export interface Product {
   id: string;
   type: 'product' | 'service';
   name: string;
+  code: number;
   sku: string | null;
   barcode: string | null;
+  gtin: string | null;
+  ncm: string | null;
+  cest: string | null;
+  goodsOrigin: number | null;
+  csosn: string | null;
+  cfop: string | null;
+  unit: string | null;
+  ippt: string | null;
+  icmsCst: string | null;
+  icmsRateBps: number | null;
+  ibsCbsCst: string | null;
+  ibsCbsClass: string | null;
+  ibsStateRateBps: number | null;
+  ibsCityRateBps: number | null;
   categoryId: string | null;
   category: Category | null;
   costCents?: number;
@@ -263,6 +280,59 @@ export interface SaleLog {
   after: Record<string, unknown> | null;
 }
 
+export interface FiscalDocumentView {
+  id: string;
+  model: number;
+  series: number;
+  number: number;
+  accessKey: string;
+  environment: string;
+  status: string;
+  contingency: boolean;
+  reason: string | null;
+  sefazCode: string | null;
+  protocol: string | null;
+  receivedAt: string | null;
+  printable: boolean;
+  hasXml: boolean;
+  events: FiscalEventView[];
+  actions: { cancel: boolean; cancelUntil: string | null; voidNumber: boolean; voidUntil: string | null; correct: boolean; correctionLetter: boolean };
+}
+
+export interface FiscalEventView {
+  id: string;
+  kind: string;
+  status: string;
+  text: string;
+  sequence: number | null;
+  sefazCode: string | null;
+  result: string | null;
+  protocol: string | null;
+  registeredAt: string | null;
+  createdAt: string;
+}
+
+export interface FiscalSummary {
+  situation: FiscalSituation;
+  label: string;
+  message: string | null;
+  attempt: number | null;
+  model: number | null;
+  current: FiscalDocumentView | null;
+  documents: FiscalDocumentView[];
+  canReissue: boolean;
+}
+
+export interface SaleDav {
+  number: string;
+  title: string;
+  status: DavStatus;
+  issuedAt: string;
+  closedReason: string | null;
+  closedAt: string | null;
+  invoicedAt: string | null;
+}
+
 export interface SaleDetail {
   id: string;
   number: string | null;
@@ -289,6 +359,7 @@ export interface SaleDetail {
   notes: string | null;
   quoteValidUntil: string | null;
   quoteCreatedAt: string | null;
+  dav: SaleDav | null;
   completedAt: string | null;
   cancelReason: string | null;
   cancelledAt: string | null;
@@ -298,6 +369,7 @@ export interface SaleDetail {
   items: SaleItemView[];
   payments: PaymentView[];
   logs: SaleLog[];
+  fiscal?: FiscalSummary;
 }
 
 export interface SaleRow {
@@ -499,6 +571,24 @@ export interface OsEventView {
   toColumn: { id: string; name: string; color: string } | null;
 }
 
+export interface OsDavView {
+  number: string;
+  reference: string;
+  title: string;
+  status: DavStatus;
+  issuedAt: string;
+  totalCents: number;
+  closedReason: string | null;
+  closedAt: string | null;
+  invoicedAt: string | null;
+  holdCode: DavHoldCode | null;
+  holdReason: string | null;
+  autoEmittedAt: string | null;
+  changes: number;
+  ageDays: number;
+  ageState: DavAgeState;
+}
+
 export interface ServiceOrderDetail {
   id: string;
   number: string;
@@ -544,6 +634,7 @@ export interface ServiceOrderDetail {
   items: OsItemView[];
   payments: OsPaymentView[];
   sale: (OsSaleRef & { totalCents: number; paidCents: number; completedAt: string | null }) | null;
+  dav: OsDavView | null;
   events: OsEventView[];
   grossCents: number;
   depositCents: number;

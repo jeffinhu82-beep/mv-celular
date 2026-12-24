@@ -13,6 +13,7 @@ import { AppError } from './lib/errors.ts';
 import { UPLOAD_DIR } from './lib/paths.ts';
 import { resolveSession, SESSION_COOKIE } from './http/auth.ts';
 import { clientIp } from './http/client-ip.ts';
+import { registerFiscalWebhook } from './fiscal/webhook.ts';
 import { redactFor } from './http/redact.ts';
 import { Router, type RouteInfo } from './http/router.ts';
 import { registerModules } from './modules/index.ts';
@@ -83,8 +84,11 @@ export async function buildApp(options: BuildOptions) {
   const table: RouteInfo[] = [];
   const router = new Router(app, deps, table);
   registerModules(router);
+  await registerFiscalWebhook(app, deps);
 
   app.get('/api/health', async () => ({ ok: true }));
+
+  app.get('/api/host', async () => ({ menuFiscal: Boolean(options.config.fiscal?.paf) }));
 
   return { app, deps, routes: table };
 }

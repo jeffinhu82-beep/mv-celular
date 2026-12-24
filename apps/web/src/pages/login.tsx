@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/field.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { api, errorMessage } from '@/lib/api.ts';
 import { useAuth } from '@/lib/auth.tsx';
+import { hostInfo } from '@/lib/host.ts';
 
 type LoginForm = z.input<typeof loginSchema>;
 
@@ -38,7 +39,15 @@ export function LoginPage() {
   });
 
   return (
-    <AuthFrame eyebrow={hello} footer={<p className="mt-4 px-1 text-sm text-muted">Esqueceu a senha? Fale com o administrador.</p>}>
+    <AuthFrame
+      eyebrow={hello}
+      footer={
+        <>
+          <p className="mt-4 px-1 text-sm text-muted">Esqueceu a senha? Fale com o administrador.</p>
+          {hostInfo().menuFiscal && <p className="mt-2 px-1 text-xs font-medium text-muted">MENU FISCAL INACESSÍVEL NESTA TELA</p>}
+        </>
+      }
+    >
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && (
           <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-text">

@@ -1,3 +1,4 @@
+import { fiscalSummary } from '../fiscal/summary.ts';
 import {
   computeCart,
   computeCheckout,
@@ -188,6 +189,8 @@ export async function getSaleDetail(db: Db, id: string) {
       payments: { orderBy: { receivedAt: 'asc' } },
       customer: { select: { id: true, name: true, phoneE164: true, cpf: true } },
       serviceOrder: { select: { id: true, number: true, brand: true, model: true } },
+      fiscalEmissions: { include: { documents: { include: { events: true } } } },
+      dav: { select: { number: true, title: true, status: true, issuedAt: true, closedReason: true, closedAt: true, invoicedAt: true } },
     },
   });
   if (!sale) throw notFound('Venda não encontrada.');
@@ -202,8 +205,10 @@ export async function getSaleDetail(db: Db, id: string) {
   const activePayments = sale.payments.filter((payment) => !payment.reversedAt);
   const feeCents = activePayments.reduce((sum, payment) => sum + payment.feeCents, 0);
   const chargedCents = activePayments.reduce((sum, payment) => sum + payment.amountCents, 0);
+  const { fiscalEmissions, ...rest } = sale;
   return {
-    ...sale,
+    ...rest,
+    fiscal: fiscalSummary(fiscalEmissions, sale),
     sellerName: names.get(sale.sellerId) ?? '',
     cancelledByName: sale.cancelledById ? (names.get(sale.cancelledById) ?? null) : null,
     approvedByName: sale.approvedById ? (names.get(sale.approvedById) ?? null) : null,

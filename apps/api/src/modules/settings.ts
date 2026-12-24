@@ -14,6 +14,7 @@ import {
 } from '@loja/shared';
 import { z } from 'zod';
 import { UPLOAD_DIR } from '../lib/paths.ts';
+import { fiscalIssuing, loadFiscalConfig } from '../fiscal/emission.ts';
 import { audit } from '../lib/audit.ts';
 import { badRequest, notFound } from '../lib/errors.ts';
 import { parse, requireUuid } from '../http/parse.ts';
@@ -31,7 +32,14 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 export function settingsRoutes(r: Router) {
-  r.get('/api/settings', 'auth', (ctx) => getStoreSettings(ctx.deps.db));
+  r.get('/api/settings', 'auth', async (ctx) => {
+    const fiscal = await loadFiscalConfig(ctx.deps.db);
+    return {
+      ...(await getStoreSettings(ctx.deps.db)),
+      fiscalIssuing: fiscalIssuing(fiscal),
+      menuFiscal: Boolean(ctx.deps.config.fiscal?.paf && fiscal?.companyId && fiscal.apiKeyEnc),
+    };
+  });
 
   const updateSettings = async (ctx: Parameters<Parameters<Router['put']>[2]>[0], data: Record<string, unknown>, action: AuditAction) => {
     const before = await getStoreSettings(ctx.deps.db);

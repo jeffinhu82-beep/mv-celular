@@ -99,6 +99,26 @@ export const api = {
   delete: <T>(url: string, body?: unknown) => request<T>('DELETE', url, body),
 };
 
+export async function downloadFile(method: 'GET' | 'POST', url: string, body?: unknown): Promise<{ filename: string; headers: Headers }> {
+  const response = await send(method, url, method === 'GET' ? undefined : (body ?? {}));
+  if (!response.ok) {
+    const error = await readError(response);
+    if (response.status === 401) unauthorizedHandler?.();
+    throw error;
+  }
+  const blob = await response.blob();
+  const filename = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'arquivo';
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+  return { filename, headers: response.headers };
+}
+
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     const first = error.details?.issues?.[0];

@@ -1,4 +1,5 @@
 import {
+  fiscalModelFor,
   quoteCreateSchema,
   receivePaymentsSchema,
   saleCancelSchema,
@@ -11,6 +12,7 @@ import {
   type PaymentMethod,
 } from '@loja/shared';
 import type { Prisma } from '../generated/prisma/client.ts';
+import type { Db, Tx } from '../db.ts';
 import { failpoint } from '../deps.ts';
 import { audit } from '../lib/audit.ts';
 import { nextNumber } from '../lib/counter.ts';
@@ -30,9 +32,24 @@ import {
   userNames,
 } from '../services/sales.ts';
 import { getStoreSettings, loadFeeConfig } from '../services/settings.ts';
+import { closeDav, davEnabled, davLocked, issueQuoteDav, reviseDavAtSale, settleDav } from '../services/dav.ts';
 import { closeOrderOfCancelledSale } from '../services/service-orders.ts';
 import { periodFromQuery, receivables } from '../services/summary.ts';
 import { applyStockChange } from '../services/stock.ts';
+import {
+  auditEventData,
+  eventText,
+  planSaleCancel,
+  recordEventRequest,
+  refreshDocumentAndEvents,
+  requestMotorEvent,
+  withdrawEmission,
+  type EventRequestResult,
+} from '../fiscal/actions.ts';
+import { dispatchEmission, fiscalIssuing, fiscalRuntime, loadFiscalConfig, motorFor, recordEmissionIntent } from '../fiscal/emission.ts';
+import { MotorUnreachable } from '../fiscal/motor.ts';
+import { buildFiscalNote, recipientToMotor } from '../fiscal/payload.ts';
+import { AppError } from '../lib/errors.ts';
 
 const VIEW_SALES = ['sale.create', 'sale.view_all'] as const;
 type QuoteListStatus = 'open' | 'expired' | 'converted' | 'cancelled';
@@ -42,7 +59,7 @@ function ownScope(ctx: Ctx): Prisma.SaleWhereInput {
   return ctx.can('sale.view_all') ? {} : { sellerId: ctx.user.id };
 }
 
-async function assertVisible(ctx: Ctx, id: string) {
+export async function assertSaleVisible(ctx: Ctx, id: string) {
   const sale = await ctx.deps.db.sale.findFirst({ where: { id, ...ownScope(ctx) }, select: { id: true } });
   if (!sale) throw notFound('Venda não encontrada.');
 }
@@ -57,7 +74,14 @@ async function createSale(ctx: Ctx) {
   const input = parse(saleCreateSchema, ctx.body);
   const config = await loadFeeConfig(ctx.deps.db);
   const now = ctx.deps.clock.now();
-  const saleId = await ctx.deps.db.$transaction(async (tx) => {
+  const result = await ctx.deps.db.$transaction(async (tx) => {
+    if (input.requestId) {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.requestId}, 0))`;
+      const existing = await tx.sale.findUnique({ where: { requestId: input.requestId }, select: { id: true } });
+      if (existing) return { saleId: existing.id, emissionId: null, replay: true };
+    }
+    const fiscalConfig = await loadFiscalConfig(tx);
+    const issuing = fiscalIssuing(fiscalConfig);
     const session = await requireOpenSession(tx);
     const quote = input.quoteId ? await lockSale(tx, input.quoteId) : null;
     if (quote && quote.status !== 'quote') throw conflict('Este orçamento já foi convertido ou cancelado.');
@@ -68,6 +92,7 @@ async function createSale(ctx: Ctx) {
     const pricing = priceItems(input.items, products, input.discount);
     const approval = await approvePricing(ctx, pricing);
     await assertStock(tx, pricing.items, products);
+    const dav = quote ? await reviseDavAtSale(tx, { saleId: quote.id, customerId, items: pricing.items, products, cart: pricing.cart, now }) : null;
     const checkout = checkoutOrThrow(pricing.cart.totalCents, input.payments, config);
     let approvedById = approval.approvedById;
     if (checkout.remainingCents > 0) {
@@ -77,6 +102,32 @@ async function createSale(ctx: Ctx) {
       approvedById = approver?.id ?? approvedById;
     }
     const number = await nextNumber(tx, 'sale');
+    let nota: Record<string, unknown> | null = null;
+    const recipient = input.fiscalRecipient ?? null;
+    const model = recipient ? fiscalModelFor(recipient.document, recipient.stateRegistrationIndicator) : 65;
+    const consumer = model === 65 && recipient ? { cpf: recipient.document, nome: recipient.name } : input.consumerCpf ? { cpf: input.consumerCpf } : null;
+    if (issuing) {
+      if (input.fiscalRecipient && input.consumerCpf) throw unprocessable('Informe o CPF na nota ou o destinatário da NF-e, não os dois.', 'FISCAL_INVALID');
+      if (model === 55 && fiscalConfig.nfeSeries === null) throw unprocessable('A série da NF-e não está configurada. Peça para quem cuida das configurações fiscais.', 'FISCAL_INVALID');
+      const issuer = (fiscalConfig.issuer ?? {}) as { uf?: string };
+      const built = buildFiscalNote({
+        model,
+        saleNumber: number,
+        davNumber: dav?.number ?? null,
+        items: pricing.items,
+        products,
+        cartDiscountCents: pricing.cart.totalDiscountCents,
+        totalCents: pricing.cart.totalCents,
+        remainingCents: checkout.remainingCents,
+        payments: checkout.lines,
+        destinatario: model === 55 ? recipientToMotor(recipient!) : consumer,
+        finalConsumer: model === 55 ? recipient!.finalConsumer : true,
+        issuerUf: issuer.uf ?? null,
+        pisCofinsCst: fiscalConfig.pisCofinsCst ?? '',
+      });
+      if (!built.ok) throw unprocessable(built.errors[0]!, 'FISCAL_INVALID', { errors: built.errors });
+      nota = built.nota;
+    }
     const status = checkout.remainingCents > 0 ? 'pending' : 'completed';
     const data = {
       number,
@@ -94,6 +145,7 @@ async function createSale(ctx: Ctx) {
       notes: input.notes ?? quote?.notes ?? null,
       completedAt: now,
       approvedById,
+      requestId: input.requestId ?? null,
     } satisfies Prisma.SaleUncheckedCreateInput;
     let sale;
     if (quote) {
@@ -134,7 +186,7 @@ async function createSale(ctx: Ctx) {
       action: quote ? 'quote.converted' : 'sale.completed',
       entity: 'Sale',
       entityId: sale.id,
-      after: { number, quoteNumber: quote?.quoteNumber ?? null, status, totalCents: sale.totalCents, paidCents: sale.paidCents },
+      after: { number, quoteNumber: quote?.quoteNumber ?? null, ...(dav ? { dav: dav.number, davChanges: dav.changes } : {}), status, totalCents: sale.totalCents, paidCents: sale.paidCents },
       ip: ctx.ip,
     });
     if (approval.overLimit) {
@@ -159,9 +211,23 @@ async function createSale(ctx: Ctx) {
         ip: ctx.ip,
       });
     }
-    return sale.id;
+    const emissionId = issuing && nota ? await recordEmissionIntent(tx, fiscalConfig, { saleId: sale.id, model, nota, createdById: ctx.user.id, at: now }) : null;
+    return { saleId: sale.id, emissionId, replay: false };
   });
-  return getSaleDetail(ctx.deps.db, saleId);
+  if (result.replay) {
+    await assertSaleVisible(ctx, result.saleId);
+    return getSaleDetail(ctx.deps.db, result.saleId);
+  }
+  if (result.emissionId) await dispatchAfterCommit(ctx, result.emissionId);
+  return getSaleDetail(ctx.deps.db, result.saleId);
+}
+
+async function dispatchAfterCommit(ctx: Ctx, emissionId: string) {
+  try {
+    await dispatchEmission(fiscalRuntime(ctx.deps), emissionId);
+  } catch (error) {
+    ctx.req.log.error({ err: error, emissionId }, 'envio fiscal após a venda falhou; a varredura tenta de novo');
+  }
 }
 
 async function createQuote(ctx: Ctx) {
@@ -196,13 +262,16 @@ async function createQuote(ctx: Ctx) {
       },
     });
     await tx.saleItem.createMany({ data: pricing.items.map((item) => ({ ...item, saleId: quote.id })) });
+    const dav = (await davEnabled(ctx, tx))
+      ? await issueQuoteDav(tx, { saleId: quote.id, customerId: input.customerId, items: pricing.items, products: new Map(rows.map((row) => [row.id, row])), cart: pricing.cart, now, createdById: ctx.user.id })
+      : null;
     await audit(tx, {
       userId: ctx.user.id,
       approvedById: approval.approvedById,
       action: 'quote.created',
       entity: 'Sale',
       entityId: quote.id,
-      after: { quoteNumber, totalCents: quote.totalCents, validityDays },
+      after: { quoteNumber, ...(dav ? { dav } : {}), totalCents: quote.totalCents, validityDays },
       ip: ctx.ip,
     });
     if (approval.overLimit) {
@@ -221,14 +290,74 @@ async function createQuote(ctx: Ctx) {
   return getSaleDetail(ctx.deps.db, quoteId);
 }
 
+async function requestFiscalCancel(ctx: Ctx, saleId: string, reason: string, acceptDivergence: boolean) {
+  const plan = await planSaleCancel(ctx.deps.db, saleId);
+  if (plan.kind === 'blocked') throw new AppError(409, plan.message, plan.code);
+  if (plan.kind !== 'motor_cancel') return { plan, request: null };
+  const sale = await ctx.deps.db.sale.findUnique({ where: { id: saleId }, select: { status: true, number: true } });
+  if (!sale) throw notFound('Venda não encontrada.');
+  if (sale.status === 'cancelled') throw conflict('Esta venda já foi cancelada.');
+  const config = await loadFiscalConfig(ctx.deps.db);
+  const motor = config ? motorFor(fiscalRuntime(ctx.deps), config) : null;
+  if (!motor) throw new AppError(503, 'A venda tem nota autorizada e o emissor fiscal não está disponível agora. Tente de novo em instantes.', 'FISCAL_UNAVAILABLE');
+  const text = eventText(`Cancelamento da venda ${sale.number ?? ''}: ${reason}`);
+  let result: EventRequestResult;
+  try {
+    result = await requestMotorEvent(motor, plan.document.motorId, 'cancelamento', text);
+  } catch (error) {
+    if (error instanceof MotorUnreachable) throw new AppError(503, 'O emissor fiscal não respondeu ao pedido de cancelamento da nota. Nada foi cancelado; tente de novo.', 'FISCAL_UNAVAILABLE');
+    throw error;
+  }
+  if (result.outcome === 'refused' && result.code === 'nota_cancelada') {
+    await refreshDocumentAndEvents(fiscalRuntime(ctx.deps), motor, plan.document);
+    return { plan: { kind: 'none' as const }, request: null };
+  }
+  if (result.outcome === 'refused' && !acceptDivergence) {
+    throw new AppError(409, `A nota não pode ser cancelada: ${result.message}. A venda não foi cancelada.`, 'FISCAL_CANCEL_REFUSED', { fiscalCode: result.code });
+  }
+  if (result.outcome === 'refused') await ctx.approve('fiscal.manage', 'Cancelar a venda e deixar a nota válida precisa de autorização.');
+  return { plan, request: { document: plan.document, text, result } };
+}
+
+async function assertQuoteDavOpen(db: Db | Tx, saleId: string) {
+  const dav = await db.dav.findUnique({ where: { saleId }, select: { number: true, status: true, sale: { select: { status: true } } } });
+  if (dav?.sale?.status === 'quote' && dav.status === 'invoiced') throw davLocked(dav);
+}
+
 async function cancelSale(ctx: Ctx) {
   const id = requireUuid(ctx.params.id);
   const input = parse(saleCancelSchema, ctx.body);
+  await assertQuoteDavOpen(ctx.deps.db, id);
+  const fiscal = await requestFiscalCancel(ctx, id, input.reason, input.acceptFiscalDivergence === true);
   const now = ctx.deps.clock.now();
   await ctx.deps.db.$transaction(async (tx) => {
     const sale = await lockSale(tx, id);
     if (sale.status === 'cancelled') throw conflict('Esta venda já foi cancelada.');
+    if (sale.status === 'quote') await assertQuoteDavOpen(tx, id);
+    if (fiscal.plan.kind === 'withdraw' && !(await withdrawEmission(tx, fiscal.plan.emissionId, now))) {
+      throw new AppError(409, 'A nota desta venda começou a ser enviada agora. Espere a resposta e tente cancelar de novo.', 'FISCAL_IN_FLIGHT');
+    }
+    if (fiscal.request) {
+      const event = await recordEventRequest(tx, {
+        documentId: fiscal.request.document.id,
+        kind: 'cancelamento',
+        text: fiscal.request.text,
+        requestedById: ctx.user.id,
+        result: fiscal.request.result,
+        now,
+      });
+      await audit(tx, {
+        userId: ctx.user.id,
+        approvedById: ctx.approver?.id ?? null,
+        action: fiscal.request.result.outcome === 'accepted' ? 'fiscal.cancel_requested' : 'fiscal.cancel_refused',
+        entity: 'Sale',
+        entityId: id,
+        after: auditEventData(fiscal.request.document, { event: event.status, reason: event.result, withSale: true }),
+        ip: ctx.ip,
+      });
+    }
     const label = sale.number ?? sale.quoteNumber ?? '';
+    const paid = sale.status !== 'quote' && (await tx.payment.count({ where: { OR: [{ saleId: sale.id }, ...(sale.serviceOrderId ? [{ serviceOrderId: sale.serviceOrderId }] : [])] } })) > 0;
     let reversed = { amountCents: 0, feeCents: 0 };
     if (sale.status !== 'quote') {
       const session = await requireOpenSession(tx);
@@ -263,6 +392,10 @@ async function cancelSale(ctx: Ctx) {
       where: { id },
       data: { status: 'cancelled', cancelReason: input.reason, cancelledAt: now, cancelledById: ctx.user.id },
     });
+    const dav =
+      sale.status === 'quote'
+        ? await closeDav(tx, { saleId: id, reason: input.reason, userId: ctx.user.id, now })
+        : ((await settleDav(tx, { saleId: id }, { paid, reason: `Venda ${label} cancelada: ${input.reason}`, userId: ctx.user.id, now }))?.number ?? null);
     if (sale.origin === 'os' && sale.serviceOrderId) {
       await closeOrderOfCancelledSale(tx, sale.serviceOrderId, { userId: ctx.user.id, now, saleNumber: sale.number, reason: input.reason });
     }
@@ -273,7 +406,7 @@ async function cancelSale(ctx: Ctx) {
       entity: 'Sale',
       entityId: id,
       before: { status: sale.status },
-      after: { status: 'cancelled', reason: input.reason, reversedCents: reversed.amountCents, reversedFeeCents: reversed.feeCents },
+      after: { status: 'cancelled', reason: input.reason, ...(dav ? { dav } : {}), reversedCents: reversed.amountCents, reversedFeeCents: reversed.feeCents },
       ip: ctx.ip,
     });
   });
@@ -401,7 +534,7 @@ export function saleRoutes(r: Router) {
 
   r.get('/api/sales/:id', [...VIEW_SALES], async (ctx) => {
     const id = requireUuid(ctx.params.id);
-    await assertVisible(ctx, id);
+    await assertSaleVisible(ctx, id);
     return getSaleDetail(ctx.deps.db, id);
   });
 
