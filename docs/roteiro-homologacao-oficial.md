@@ -52,7 +52,7 @@ Sobre o CSC: o motor monta o QR Code versão 3 (NT 2025.001), que na emissão on
 | Documentos do credenciamento | Ato DIAT 54/2026, art. 4º: DTEC, termo de compromisso (Anexo Único do Ato DIAT 62/2026), termo do Anexo IV (SAT), certidão simplificada com menos de 30 dias, documentos de identidade, DARE da receita 2119 | `cadastropaf@sef.sc.gov.br` |
 | Laudo de Conformidade à Legislação (LCL) | órgão técnico da lista da Portaria SEF 452/2025. O modelo do LCL é o Anexo I do Ato DIAT 56/2026, e o Anexo II é o roteiro de análise funcional do PAF-NFC-e. Prazo para desenvolvedora nova: item 4 do "A conferir" do checklist do motor | fora do sistema |
 
-O detalhe do credenciamento do PAF está em `motor-fiscal/docs/checklist-paf.md`.
+O detalhe do credenciamento do PAF fica com a desenvolvedora, fora deste repositório.
 
 ## Certificados de confiança (`homologacao/ac-sefaz.pem`)
 
@@ -130,8 +130,8 @@ Nunca entram nas evidências: o `.pfx`, a senha, o token do CSC, chaves de API e
 | --- | --- |
 | IE, credenciamento de NF-e, DTEC, A1, CSC, autorização por escrito | loja |
 | Regime, CST, CSOSN, NCM, CFOP e PIS/COFINS do produto de teste | contador |
-| Caminho do PAF, credenciamento, LCL, autorização de uso no SAT, `PAF_*`, `RESP_TEC_*` | desenvolvedora (você) |
-| Rodar o kit e o ERP, guardar as evidências | desenvolvedora (você) |
+| Caminho do PAF, credenciamento, LCL, autorização de uso no SAT, `PAF_*`, `RESP_TEC_*` | desenvolvedora |
+| Rodar o kit e o ERP, guardar as evidências | desenvolvedora |
 | Dúvidas de leiaute e de prazo | SEF/SC (`cadastropaf@sef.sc.gov.br`) |
 
 ## O que não fazer
